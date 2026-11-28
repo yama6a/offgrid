@@ -1,0 +1,5 @@
+apiVersion: v2
+name: kvm-device-plugin
+description: Reports /dev/kvm of each amd64 node as devic.es/kvm, so a pod can run a virtual machine without being privileged.
+type: application
+version: 0.1.0 # nothing publishes this chart, so never bump it

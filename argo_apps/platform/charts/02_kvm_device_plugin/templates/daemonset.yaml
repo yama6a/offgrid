@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kvm-device-plugin
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: kvm-device-plugin
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kvm-device-plugin
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kvm-device-plugin
+    spec:
+      # The arm64 nodes have /dev/kvm too, but no workload here runs a VM on them.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: kubernetes.io/arch, operator: In, values: [amd64]}
+      tolerations: [{operator: Exists}] # run on every amd64 node whatever its role or taints
+      automountServiceAccountToken: false # it talks to the kubelet over a unix socket, never to the kube API
+      containers:
+        - name: kvm-device-plugin
+          image: {{ .Values.image | quote }}
+          args:
+            - --device
+            - |
+              name: kvm
+              groups:
+                - count: {{ .Values.count }}
+                  paths:
+                    - path: /dev/kvm
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            seccompProfile: {type: RuntimeDefault}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - {name: dev, mountPath: /dev}
+            - {name: kubeletsockets, mountPath: /var/lib/kubelet/device-plugins}
+      volumes:
+        - name: dev
+          hostPath: {path: /dev}
+        - name: kubeletsockets
+          hostPath: {path: /var/lib/kubelet/device-plugins}

@@ -244,6 +244,7 @@ decision doc.
 | [14_igpu](docs/14_igpu.md)                         | The Intel iGPU: what the driver needs, how a pod claims it, and why no NFD.     |
 | [15_replica_affinity](docs/15_replica_affinity.md) | Scheduling pods onto the node that already holds their Longhorn replica.        |
 | [16_edge_protection](docs/16_edge_protection.md)   | CrowdSec on the Envoy access log, in audit mode, and the crawler allowlist.     |
+| [17_kvm](docs/17_kvm.md)                           | KVM for pods: a device plugin, so a virtual machine needs no privileged pod.    |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) holds the repository layout and the conventions for the whole repo.
 
