@@ -14,6 +14,9 @@ app:
     requests: { cpu: 10m, memory: 18Mi }
     limits:   { memory: 32Mi }
 
+metrics:
+  interval: 60s   # vmagent scrape interval of /metrics. 60s is the floor, see docs/06_monitoring.md
+
 # Both hosts reach the same Service. Only sample-user-manager-sso is gated, by 04_google_sso.
 ingress:
   ingresses:

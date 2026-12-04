@@ -109,6 +109,14 @@ spec:
             # The message `sender` and queue name prefix. Topic names are constants in the binary.
             - name: WORKLOAD_NAME
               value: {{ .Values.app.name | quote }}
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
@@ -120,6 +128,8 @@ kind: Service
 metadata:
   name: {{ .Values.app.name }}
   namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Values.app.name }} # the VMServiceScrape selects on this
 spec:
   selector:
     app: {{ .Values.app.name }}

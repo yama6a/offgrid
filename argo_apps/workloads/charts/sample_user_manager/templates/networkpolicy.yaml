@@ -1,6 +1,6 @@
 {{- /*
-Always rendered. Default-deny both ways. It allows ingress from the Envoy edge on the app port, and egress to
-DNS and the shared broker. The app has no probes and no metrics scrape.
+Always rendered. Default-deny both ways. It allows ingress from the Envoy edge and vmagent on the app port, and egress to
+DNS and the shared broker. vmagent may scrape /metrics on the app port.
 No Postgres or Redis egress here. Each store's chart renders a client egress policy from its allowedClients.
 */ -}}
 apiVersion: cilium.io/v2
@@ -18,6 +18,13 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             app.kubernetes.io/managed-by: envoy-gateway
+      toPorts:
+        - ports:
+            - { port: {{ .Values.app.port | quote }}, protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: vmagent
       toPorts:
         - ports:
             - { port: {{ .Values.app.port | quote }}, protocol: TCP }
