@@ -63,6 +63,7 @@ groups:
           description: |
             - workflow failures are not being reported
             - reason: sum by (reason) (increase(gha_exporter_scan_errors_total[1h]))
+            - after the jobmetrics release the reason label is gone, so count errors with sum(increase(gha_exporter_job_runs_total{task="scan", result="error"}[1h]))
             - unauthorized usually means the token was revoked or expired
             - logs: kubectl -n gha-status-exporter logs deploy/gha-status-exporter
             - to rotate: create a new token, put it in .env, run make configure-gha-status, commit and push
