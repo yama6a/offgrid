@@ -1,6 +1,6 @@
 # Events from these sources never reach a scenario. See templates/parsers-configmap.yaml.
 neverBan:
-  cidrs: # private and loopback ranges
+  cidrs: # private and loopback ranges, plus any other IP or range that must never be banned
     - 10.0.0.0/8
     - 172.16.0.0/12
     - 192.168.0.0/16

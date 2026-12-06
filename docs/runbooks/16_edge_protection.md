@@ -122,5 +122,6 @@ Expected: the same lines as the sidecar log, and `[PASS] every source loaded`.
 
 ## Whitelist a noisy host or client
 
-Add the entry to the `never-ban.yaml` key in `argo_apps/platform/charts/03_crowdsec/templates/agent-files-configmap.yaml`,
-as a CIDR or an `expression`. Push. Reloader restarts the agent when the ConfigMap changes.
+Add a client IP or range to `neverBan.cidrs` in `argo_apps/platform/charts/03_crowdsec/values.yaml`. Add any other
+rule as an `expression` in the `never-ban.yaml` key of `templates/agent-files-configmap.yaml`. Push. Reloader
+restarts the agent when the ConfigMap changes.

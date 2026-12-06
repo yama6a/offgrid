@@ -47,7 +47,7 @@ Three layers, from earliest to latest:
 
 | Layer | Where | Covers |
 |---|---|---|
-| `local/never-ban` parser | `templates/agent-files-configmap.yaml` | private ranges, the own public IP (`PUBLIC_EGRESS_IP` in `.env`), the CCBot user agent |
+| `local/never-ban` parser | `templates/agent-files-configmap.yaml` | private ranges and the other CIDRs in `neverBan.cidrs`, the own public IP (`PUBLIC_EGRESS_IP` in `.env`), the CCBot user agent |
 | hub whitelists | collection `crowdsecurity/whitelist-good-actors` | Google and Bing by reverse DNS, CDNs, public DNS resolvers |
 | centralized allowlist `crawlers` | LAPI, loaded by the `crawler-allowlist` sidecar | the published IPs of the crawlers below |
 
