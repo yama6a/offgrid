@@ -1,16 +1,10 @@
 # Static checks only, with no cluster. Branch protection requires the one job by its name, ci. Renaming the job
-# drops that gate until branch protection is updated too. A push or workflow_dispatch run runs no check. It only
-# fills the chart-dependency cache.
+# drops that gate until branch protection is updated too.
 name: CI
 
 on:
   pull_request:
     branches: [main]
-  # Only a run outside a PR writes the cache that every PR can read. Only these paths feed the cache key.
-  push:
-    branches: [main]
-    paths: ['**/Chart.yaml', '**/Chart.lock', 'lib/helm/**']
-  workflow_dispatch: # seeds the cache once without waiting for a chart change
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -33,20 +27,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Every check runs on a PR only, and still runs and reports after an earlier check failed.
+      # Every check still runs and reports after an earlier check failed.
       - uses: yama6a/gha/.github/actions/shell-checks@v2
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() }}
       - uses: yama6a/gha/.github/actions/yaml-checks@v2
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() }}
       # A broken config stops every dependency update without an error.
       - uses: yama6a/gha/.github/actions/validate-renovate-config@v2
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() }}
         with:
           config-file: renovate.json5
       # The shared charts, which the render step below reaches only as a wrapper's dependency. Each one fails
       # the render on a missing required value, so it needs a fixture before lint or template can run.
       - uses: yama6a/gha/.github/actions/helm-chart-checks@v2
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() }}
         with:
           helm-version: v4.3.2 # the same helm as the setup-helm step below
           charts: |
@@ -61,22 +55,12 @@ jobs:
             lib/helm/pg-cluster=lib/helm/pg-cluster/ci/values.yaml
             lib/helm/rabbitmq-topology=lib/helm/rabbitmq-topology/ci/values.yaml
             lib/helm/redis-instance=lib/helm/redis-instance/ci/values.yaml
-      # From here on every event fills the chart-dependency cache, also after a failed check on a PR.
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         if: ${{ !cancelled() }}
         with:
           version: v4.3.2 # pinned so the gate matches the maintainer's local helm
-      # lib/helm is in the key, because helm packages the file:// deps from it into charts/*.tgz.
-      # No restore-keys. helm dependency build downloads everything again, so a partial hit saves nothing.
-      - name: restore chart dependencies
-        id: helm-deps
-        if: ${{ !cancelled() }}
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: '**/charts/*.tgz'
-          key: helm-deps-v1-${{ hashFiles('**/Chart.yaml', '**/Chart.lock', 'lib/helm/**') }}
       - name: add upstream helm repos
-        if: ${{ !cancelled() && steps.helm-deps.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() }}
         # helm dependency build needs the https repos registered, as Argo CD's repo-server has them.
         # Serial and first, so the parallel workers below only read the index cache.
         run: |
@@ -90,7 +74,7 @@ jobs:
                 done
               done
       - name: helm dependency build
-        if: ${{ !cancelled() && steps.helm-deps.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() }}
         # Rebuilds charts/ from the committed Chart.lock as Argo CD does, so a stale lock fails here, not on sync.
         # --skip-refresh, because the step above just fetched every repo index.
         run: |
@@ -109,22 +93,15 @@ jobs:
             if [ -e "$f.fail" ]; then echo "::error::dependency build failed: $d"; fail=1; fi
           done < "$out/dirs"
           exit $fail
-      # Never from a pull_request. A cache saved there is readable by that one PR and nothing after it.
-      - name: save chart dependencies
-        if: github.event_name != 'pull_request' && steps.helm-deps.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: '**/charts/*.tgz'
-          key: ${{ steps.helm-deps.outputs.cache-primary-key }}
       # Install only. The render step below passes it a file list and needs only the flags. It runs after
       # helm-chart-checks, so its args without -strict replace the KUBECONFORM_ARGS that action exported.
       - uses: yama6a/gha/.github/actions/kubeconform@v2
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() }}
         with:
           strict: 'false'
           parallelism: ${{ env.JOBS }}
       - name: helm lint + template + kubeconform
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() }}
         # Render every chart first, then validate. One kubeconform run downloads each CRD schema only once.
         run: |
           out="$(mktemp -d)"; render="$(mktemp -d)"; export out render
