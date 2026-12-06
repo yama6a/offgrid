@@ -1,0 +1,13 @@
+# s02-enrich: Next.js prefetches every visible link with a ?_rsc= request. crowdsecurity/http-crawl-non_statics
+# counts 40 distinct non-static paths per IP and host, so one visitor who scrolls a page with many links trips it.
+# This parser marks those prefetches as static. Only answered ones count, so a scanner cannot hide 404 probes
+# behind the parameter. It must sort after http-logs.yaml, because CrowdSec runs one stage's files in name order.
+name: local/nextjs-rsc
+description: "Mark answered Next.js RSC prefetch requests as static"
+filter: |
+  evt.Meta.log_type == 'http_access-log'
+  && evt.Meta.http_status in ['200', '304']
+  && (evt.Parsed.http_args ?? '') matches '(^|&)_rsc='
+statics:
+  - parsed: static_ressource
+    value: "true"

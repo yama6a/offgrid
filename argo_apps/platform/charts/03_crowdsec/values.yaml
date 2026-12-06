@@ -1,6 +1,6 @@
 # Events from these sources never reach a scenario. See templates/parsers-configmap.yaml.
 neverBan:
-  cidrs: # private and loopback ranges
+  cidrs: # private and loopback ranges, plus any other IP or range that must never be banned
     - 10.0.0.0/8
     - 172.16.0.0/12
     - 192.168.0.0/16
@@ -186,6 +186,7 @@ crowdsec:
       - { name: agent-files, mountPath: /etc/crowdsec/parsers/s00-raw/envoy-k8s.yaml, subPath: envoy-k8s.yaml }
       - { name: agent-files, mountPath: /etc/crowdsec/parsers/s01-parse/envoy-json.yaml, subPath: envoy-json.yaml }
       - { name: agent-files, mountPath: /etc/crowdsec/parsers/s02-enrich/never-ban.yaml, subPath: never-ban.yaml }
+      - { name: agent-files, mountPath: /etc/crowdsec/parsers/s02-enrich/nextjs-rsc.yaml, subPath: nextjs-rsc.yaml }
 
   appsec:
     enabled: false
