@@ -41,7 +41,7 @@ rabbitmq-topology:
     - { name: user-events, type: topic }         # a consumer reads users.created. No consumer reads users.deleted.
     - { name: user-audit-logger, type: fanout }  # goes to signup and audit-logger
 
-# The manager's users store. highAvailability means a primary and 2 synchronous standbys, one per node.
+# The manager's users store. highAvailability means a primary and 2 standbys, one per node. A commit waits for 1 standby.
 maindb:
   name: sample-user-manager-db
   # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
