@@ -34,6 +34,10 @@ How to read alerts, check the allowlist and refresh it: [runbooks/16_edge_protec
 - **Each alert with a ban is also one JSON line in the LAPI log.** The `alerts_to_log` notification writes it
   with the AS owner, which the plain LAPI log line lacks. The Grafana dashboard reads these lines. No reverse DNS:
   a PTR lookup would tell the scanner's network that we looked it up.
+- **Answered Next.js prefetches count as static.** Next.js fetches each visible link with a `?_rsc=` request.
+  `http-crawl-non_statics` fires at 40 distinct non-static paths per IP and host, so one visitor who scrolls a
+  long page trips it. The local parser `nextjs-rsc` marks a `?_rsc=` request with status 200 or 304 as static.
+  A 404 stays non-static, so a scanner cannot hide its probes behind the parameter.
 - **The chart's acquisition list holds a placeholder.** The chart refuses to render without one, and its schema
   has no `kubernetes` source. The real acquisition is `files/acquis-envoy.yaml`.
 
