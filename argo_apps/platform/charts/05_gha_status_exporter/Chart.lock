@@ -1,6 +1,6 @@
 dependencies:
 - name: gha-status-exporter
   repository: oci://ghcr.io/yama6a/charts
-  version: 0.3.3
-digest: sha256:371c3b14e6d908b0329dd3a269cf8841cb5dd5b3fbb804b766896e3dfa75caae
+  version: 0.3.4
+digest: sha256:40a5a11b679fbf04b04a27981851897cc1a227fe45bfa83663bce1a069df969f
 generated: "1970-01-01T00:00:00Z"
