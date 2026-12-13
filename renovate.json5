@@ -80,6 +80,13 @@
       enabled: false,
     },
     {
+      // CNPG stopped publishing bare tags such as `19`. Without this rule Renovate never sees a new major.
+      description: "workload postgresVersion: read the major from the CNPG <major>-minimal-trixie tags",
+      matchFileNames: ["argo_apps/workloads/charts/**/values.yaml"],
+      matchDepNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      extractVersion: "^(?<version>\\d+)-minimal-trixie$",
+    },
+    {
       description: "pg-cluster image map: digest-only, no tag version bumps",
       matchFileNames: ["lib/helm/pg-cluster/files/postgres-images.yaml"],
       matchUpdateTypes: ["major", "minor", "patch"],
