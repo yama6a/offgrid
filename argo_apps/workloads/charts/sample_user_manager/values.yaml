@@ -45,7 +45,7 @@ rabbitmq-topology:
 maindb:
   name: sample-user-manager-db
   # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
-  postgresVersion: "18"     # a major version and a key in pg-cluster's image map. Renovate proposes only major bumps.
+  postgresVersion: "19"     # a major version and a key in pg-cluster's image map. Renovate proposes only major bumps.
   highAvailability: true
   size: 10Gi
   deletionProtection: true  # holds the app's real data. A stray prune leaves it behind and does not delete it.
@@ -63,7 +63,7 @@ maindb:
 analyticsdb:
   name: sample-user-manager-analytics
   # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
-  postgresVersion: "18"
+  postgresVersion: "19"
   highAvailability: false
   size: 5Gi
   deletionProtection: true    # true in steady state. Set to false only to delete it.
