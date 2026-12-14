@@ -4,7 +4,7 @@ name: Renovate
 on:
   schedule:
     # Opens PRs. A non-major PR turns on GitHub auto-merge and merges when CI passes. A major PR gets a
-    # Copilot check for breaking changes.
+    # Copilot backward-compatibility check.
     - cron: "13 5 * * *"
   workflow_dispatch:
     inputs:
