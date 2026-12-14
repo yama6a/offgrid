@@ -1,6 +1,6 @@
 dependencies:
 - name: rabbitmq-cluster-operator
   repository: oci://ghcr.io/cloudpirates-io/helm-charts
-  version: 0.6.31
-digest: sha256:f5aa0eb1fa9e4530b1a8cffca9f09926868c03c63b488ac9b8cccf7832299724
+  version: 0.6.32
+digest: sha256:681fed51f7b7cc0d6961798f17ed14997b94bb88368def2fb23b57619afecb2e
 generated: "1970-01-01T00:00:00Z"
