@@ -27,6 +27,9 @@ How to read alerts, check the allowlist and refresh it: [runbooks/16_edge_protec
 - **Simulation and no blocklist pull during the audit.** `simulation: true` stores every decision as simulated,
   and LAPI never hands a simulated decision to a bouncer. Community blocklist decisions are never simulated, so
   both pulls stay off until blocking starts.
+- **No signal sharing.** `online_client.sharing: false` keeps every visitor IP in the cluster, so the privacy
+  pages of the sites do not name CrowdSec. The community blocklist needs sharing. Turning it on means naming
+  CrowdSec SAS on every site's privacy page first.
 - **SQLite on `longhorn-r2-retained-with-backups`.** One LAPI replica writes the database, and the volume backups
   are its only copy. Both PVCs carry `Prune=false,Delete=false`.
 - **The LAPI secrets are sealed, not chart-generated.** The chart generates them with Helm `lookup`, which Argo CD

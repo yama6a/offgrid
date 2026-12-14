@@ -38,6 +38,8 @@ crowdsec:
               - "10.0.0.0/8"
               - "172.16.0.0/12"
           online_client:
+            # Off, so no visitor IP leaves the cluster and the privacy pages need not name CrowdSec.
+            sharing: false
             pull:
               community: false
               blocklists: false

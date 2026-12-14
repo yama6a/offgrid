@@ -88,7 +88,7 @@ spec:
         - ports:
             - { port: "53", protocol: UDP }
             - { port: "53", protocol: TCP }
-    # The central API registration and signal sharing, and the crawler lists.
+    # The central API registration and the crawler lists.
     - toEntities: [world]
       toPorts:
         - ports:
