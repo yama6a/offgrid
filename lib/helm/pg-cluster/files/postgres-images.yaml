@@ -1,7 +1,7 @@
 # Renovate updates the digests, so minor and patch updates roll out on their own.
 
 # 16 is the lowest major. `pg_create_subscription`, which the cluster template grants to `app`, exists from 16.
-"16": "ghcr.io/cloudnative-pg/postgresql:16-minimal-trixie@sha256:7476a580f4d3ba287256d572cef52061d1579d9c2c77f77865f96b0fae080364"
-"17": "ghcr.io/cloudnative-pg/postgresql:17-minimal-trixie@sha256:46ba69bb6b160e48bb5faaffa172d3025200e65737cf5c9196750206eaa4be1b"
-"18": "ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie@sha256:549fb90bb0f5ec531b2e26fb3181f94f616e57d3e9661437522f0532860672c9"
-"19": "ghcr.io/cloudnative-pg/postgresql:19-minimal-trixie@sha256:e0e62f175db53e4aa6b019b83c3999bb3db6ff04feb9325b7e311b59873c0c23"
+"16": "ghcr.io/cloudnative-pg/postgresql:16-minimal-trixie@sha256:ab6a333b523a20ee222d0739d33d3f94241adda5c42025749aa96f706a847e2b"
+"17": "ghcr.io/cloudnative-pg/postgresql:17-minimal-trixie@sha256:818f7c571aef296e5b78771330b3418f63302754686927948213cdb24770cc2b"
+"18": "ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie@sha256:219bfbb7aba55a5bb19af7e4969aed6c8c88d1b6e86439a38df66ff3ce84fdcd"
+"19": "ghcr.io/cloudnative-pg/postgresql:19-minimal-trixie@sha256:bd26815770c863bc4b93365fa90a978b7c82003e4795bd371250cecc5de6637b"
