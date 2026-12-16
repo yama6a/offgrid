@@ -145,6 +145,15 @@ A host sets either a backend or `redirectTo`. The main use is apex to www.
   to its own listen port, and redirects point at a port that is not public.
 - Next.js is the known case. Traefik sets this header, so an app that worked behind Traefik breaks only behind Envoy.
 
+### Blocked paths
+
+`blockedPaths` lists path prefixes that answer 404 at the edge. It exists for `/metrics` on an app that serves its
+metrics on the same port as its public API.
+
+- vmagent scrapes the pod directly, so the scrape keeps working.
+- Each path is one more rule on the host's own HTTPRoute, with an `HTTPRouteFilter` that sends the 404. So a gated
+  host asks for the Google login first, and only then answers 404.
+
 ## Google SSO
 
 `04_google_sso` (wave 4) applies Google login centrally, with an email allowlist per host. Per domain it renders one

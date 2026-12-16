@@ -7,5 +7,6 @@ ingresses:
       - subdomain: app
         targetService: ci-app
         targetPort: 8080
+        blockedPaths: ["/metrics"]
       - subdomain: "@"
         redirectTo: app.example.com

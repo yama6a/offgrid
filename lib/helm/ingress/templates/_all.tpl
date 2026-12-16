@@ -13,6 +13,10 @@
 {{ include "ingress.gateway" $ctx }}
 ---
 {{ include "ingress.httproute" $ctx }}
+{{- if $h.blockedPaths }}
+---
+{{ include "ingress.httproutefilter" $ctx }}
+{{- end }}
 {{- /* Only a backend in another namespace needs a ReferenceGrant. A redirect has no backend. */}}
 {{- if and (not $h.redirectTo) (ne (include "ingress.backendNs" $ctx) (include "ingress.gatewayNamespace" $ctx)) }}
 ---
@@ -50,6 +54,9 @@
 {{- end }}
 {{- if and $h.redirectTo $h.requestHeaders }}
 {{- fail (printf "ingress: ingress %q host %q sets requestHeaders on a redirect host. A redirect forwards nothing to a backend, so the headers would go nowhere" $ing.name $h.subdomain) }}
+{{- end }}
+{{- if and $h.redirectTo $h.blockedPaths }}
+{{- fail (printf "ingress: ingress %q host %q sets blockedPaths on a redirect host. A redirect answers every path with a 301, so nothing would be blocked" $ing.name $h.subdomain) }}
 {{- end }}
 {{- end }}
 {{ include "ingress.renderIngress" (dict "ingress" $ing "release" $.Release "cloudflareZones" $zones) }}

@@ -1,4 +1,4 @@
-suite: httproute backend vs redirect
+suite: httproute backend, redirect and blocked paths
 templates:
   - templates/edge.yaml
 tests:
@@ -56,3 +56,71 @@ tests:
           value: HTTPRoute
         notExists:
           path: spec.rules[0].filters
+      - documentSelector:
+          path: kind
+          value: HTTPRoute
+        lengthEqual:
+          path: spec.rules
+          count: 1
+      - containsDocument:
+          kind: HTTPRouteFilter
+          apiVersion: gateway.envoyproxy.io/v1alpha1
+          any: true
+        not: true
+
+  - it: each blocked path adds a rule after the backend rule, and the HTTPRouteFilter of the host answers it with a 404
+    set:
+      ingresses:
+        - name: ci
+          domain: example.com
+          hosts:
+            - subdomain: app
+              targetService: ci-app
+              targetPort: 8080
+              blockedPaths: ["/metrics", "/debug"]
+    asserts:
+      - documentSelector:
+          path: kind
+          value: HTTPRoute
+        equal:
+          path: spec.rules
+          value:
+            - backendRefs:
+                - name: ci-app
+                  namespace: NAMESPACE
+                  port: 8080
+            - matches:
+                - path: { type: PathPrefix, value: /metrics }
+              filters:
+                - type: ExtensionRef
+                  extensionRef: { group: gateway.envoyproxy.io, kind: HTTPRouteFilter, name: app-example-com }
+            - matches:
+                - path: { type: PathPrefix, value: /debug }
+              filters:
+                - type: ExtensionRef
+                  extensionRef: { group: gateway.envoyproxy.io, kind: HTTPRouteFilter, name: app-example-com }
+      - documentSelector:
+          path: kind
+          value: HTTPRouteFilter
+        equal:
+          path: metadata
+          value: { name: app-example-com, namespace: gateway }
+      - documentSelector:
+          path: kind
+          value: HTTPRouteFilter
+        equal:
+          path: spec.directResponse.statusCode
+          value: 404
+
+  - it: a redirect host with blocked paths fails the render, because the redirect answers every path
+    set:
+      ingresses:
+        - name: ci
+          domain: example.com
+          hosts:
+            - subdomain: "@"
+              redirectTo: www.example.com
+              blockedPaths: ["/metrics"]
+    asserts:
+      - failedTemplate:
+          errorPattern: sets blockedPaths on a redirect host

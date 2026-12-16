@@ -40,5 +40,18 @@ spec:
       timeouts:
         request: {{ . | quote }}
 {{- end }}
+{{- /* After the backend rule, which stays rule/0 in the Envoy cluster name. The longest path wins, not the order. */}}
+{{- range .host.blockedPaths }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ . | quote }}
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: {{ $name }}
+{{- end }}
 {{- end }}
 {{- end -}}

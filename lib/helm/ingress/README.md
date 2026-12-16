@@ -5,8 +5,8 @@ The interface is the `Chart.yaml` description and `values.yaml`. The model and s
 
 ## Why `_all.tpl` is one file
 
-`_all.tpl` composes the per-resource partials (`_gateway.tpl`, `_httproute.tpl`, `_referencegrant.tpl`,
-`_certificate.tpl`). It cannot split into one file for each host:
+`_all.tpl` composes the per-resource partials (`_gateway.tpl`, `_httproute.tpl`, `_httproutefilter.tpl`,
+`_referencegrant.tpl`, `_certificate.tpl`). It cannot split into one file for each host:
 
 - **Aggregation.** Each ingress gets one multi-SAN `Certificate` for all its hosts, in one shared Secret that every
   listener references. So the template needs the whole `hosts[]` list at once.
