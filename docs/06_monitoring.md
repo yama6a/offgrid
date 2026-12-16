@@ -156,7 +156,9 @@ no labels. All rules share one datasource, so one vmsingle outage flips all of t
 firing and 51 resolved notifications in five minutes. None named a resource, and they buried the two real alerts.
 
 So every rule sets `KeepLast` and holds its state through the gap. The one exception is `metrics-datasource-down`,
-which keeps `Error` to report the outage as one notification.
+which uses `Alerting` to report the outage as one notification. Under `Error`, Grafana skips the rule's `for` and
+fires on the first failed query. Under `Alerting` it waits the 5 minutes, so a node drain that moves vmsingle in
+less time sends nothing.
 
 The cost: a rule with a permanently broken query, for example after a chart bump renames a metric, stays silent.
 
