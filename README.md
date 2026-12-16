@@ -65,7 +65,7 @@ is a thin wrapper chart that pins its upstream version in its own `Chart.yaml`.
 
 Five shared charts under `lib/helm/` are `file://` dependencies of other charts. All are `type: application`:
 
-- `ingress`: the ingress edge (Gateway, HTTPRoute, ReferenceGrant, Certificate) from an `ingresses[]` list
+- `ingress`: the ingress edge (Gateway, HTTPRoute, HTTPRouteFilter, ReferenceGrant, Certificate) from an `ingresses[]` list
 - `pg-cluster`: a curated CloudNativePG Postgres wrapper
 - `redis-instance`: a curated standalone OpsTree Redis wrapper
 - `rabbitmq-topology`: the messaging topology of one workload on the shared broker
