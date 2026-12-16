@@ -21,3 +21,5 @@ its SecurityPolicy:
 ```yaml
 {{ include "ingress.renderIngress" (dict "ingress" $ing "release" $.Release "cloudflareZones" $zones) }}
 ```
+
+A direct call skips the validation in `ingress.render`. The default `blockedPaths` still applies.

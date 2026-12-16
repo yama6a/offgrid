@@ -28,6 +28,17 @@ tests:
           value: HTTPRoute
         notExists:
           path: spec.rules[0].backendRefs
+      - documentSelector:
+          path: kind
+          value: HTTPRoute
+        lengthEqual:
+          path: spec.rules
+          count: 1
+      - containsDocument:
+          kind: HTTPRouteFilter
+          apiVersion: gateway.envoyproxy.io/v1alpha1
+          any: true
+        not: true
 
   - it: a targetService host routes to that Service and gets no redirect filter
     set:
@@ -56,19 +67,8 @@ tests:
           value: HTTPRoute
         notExists:
           path: spec.rules[0].filters
-      - documentSelector:
-          path: kind
-          value: HTTPRoute
-        lengthEqual:
-          path: spec.rules
-          count: 1
-      - containsDocument:
-          kind: HTTPRouteFilter
-          apiVersion: gateway.envoyproxy.io/v1alpha1
-          any: true
-        not: true
 
-  - it: each blocked path adds a rule after the backend rule, and the HTTPRouteFilter of the host answers it with a 404
+  - it: a backend host that sets no blockedPaths blocks /metrics
     set:
       ingresses:
         - name: ci
@@ -77,7 +77,6 @@ tests:
             - subdomain: app
               targetService: ci-app
               targetPort: 8080
-              blockedPaths: ["/metrics", "/debug"]
     asserts:
       - documentSelector:
           path: kind
@@ -94,8 +93,101 @@ tests:
               filters:
                 - type: ExtensionRef
                   extensionRef: { group: gateway.envoyproxy.io, kind: HTTPRouteFilter, name: app-example-com }
+      - containsDocument:
+          kind: HTTPRouteFilter
+          apiVersion: gateway.envoyproxy.io/v1alpha1
+          name: app-example-com
+          namespace: gateway
+          any: true
+
+  - it: a blockedPaths key with no value counts as not set, so the host blocks /metrics
+    set:
+      ingresses:
+        - name: ci
+          domain: example.com
+          hosts:
+            - subdomain: app
+              targetService: ci-app
+              targetPort: 8080
+              blockedPaths:
+    asserts:
+      - documentSelector:
+          path: kind
+          value: HTTPRoute
+        equal:
+          path: spec.rules
+          value:
+            - backendRefs:
+                - name: ci-app
+                  namespace: NAMESPACE
+                  port: 8080
+            - matches:
+                - path: { type: PathPrefix, value: /metrics }
+              filters:
+                - type: ExtensionRef
+                  extensionRef: { group: gateway.envoyproxy.io, kind: HTTPRouteFilter, name: app-example-com }
+      - containsDocument:
+          kind: HTTPRouteFilter
+          apiVersion: gateway.envoyproxy.io/v1alpha1
+          name: app-example-com
+          namespace: gateway
+          any: true
+
+  - it: an empty blockedPaths list blocks nothing
+    set:
+      ingresses:
+        - name: ci
+          domain: example.com
+          hosts:
+            - subdomain: app
+              targetService: ci-app
+              targetPort: 8080
+              blockedPaths: []
+    asserts:
+      - documentSelector:
+          path: kind
+          value: HTTPRoute
+        equal:
+          path: spec.rules
+          value:
+            - backendRefs:
+                - name: ci-app
+                  namespace: NAMESPACE
+                  port: 8080
+      - containsDocument:
+          kind: HTTPRouteFilter
+          apiVersion: gateway.envoyproxy.io/v1alpha1
+          any: true
+        not: true
+
+  - it: a blockedPaths list replaces the default. Each path adds a rule after the backend rule, and the HTTPRouteFilter of the host answers it with a 404
+    set:
+      ingresses:
+        - name: ci
+          domain: example.com
+          hosts:
+            - subdomain: app
+              targetService: ci-app
+              targetPort: 8080
+              blockedPaths: ["/debug", "/internal"]
+    asserts:
+      - documentSelector:
+          path: kind
+          value: HTTPRoute
+        equal:
+          path: spec.rules
+          value:
+            - backendRefs:
+                - name: ci-app
+                  namespace: NAMESPACE
+                  port: 8080
             - matches:
                 - path: { type: PathPrefix, value: /debug }
+              filters:
+                - type: ExtensionRef
+                  extensionRef: { group: gateway.envoyproxy.io, kind: HTTPRouteFilter, name: app-example-com }
+            - matches:
+                - path: { type: PathPrefix, value: /internal }
               filters:
                 - type: ExtensionRef
                   extensionRef: { group: gateway.envoyproxy.io, kind: HTTPRouteFilter, name: app-example-com }
@@ -121,6 +213,19 @@ tests:
             - subdomain: "@"
               redirectTo: www.example.com
               blockedPaths: ["/metrics"]
+    asserts:
+      - failedTemplate:
+          errorPattern: sets blockedPaths on a redirect host
+
+  - it: a redirect host with an empty blockedPaths list fails the render too
+    set:
+      ingresses:
+        - name: ci
+          domain: example.com
+          hosts:
+            - subdomain: "@"
+              redirectTo: www.example.com
+              blockedPaths: []
     asserts:
       - failedTemplate:
           errorPattern: sets blockedPaths on a redirect host

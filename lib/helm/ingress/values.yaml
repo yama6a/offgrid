@@ -13,7 +13,7 @@
 #         requestTimeout: "0s"         # optional. Default 15s, then a 504. "0s" turns it off for streaming backends
 #         requestHeaders:              # optional. Set on the request to the backend only
 #           X-Forwarded-Port: "443"    # Envoy omits it, and some frameworks build absolute URLs from it
-#         blockedPaths: ["/metrics"]   # optional. Path prefixes that answer 404 at the edge. "/metrics" also blocks "/metrics/x", not "/metricsfoo"
+#         blockedPaths: ["/metrics"]   # optional. Path prefixes that answer 404 at the edge. ["/metrics"] is the default, a list replaces it and [] blocks nothing. "/metrics" also blocks "/metrics/x", not "/metricsfoo"
 #       - subdomain: "@"               # a redirect host. Answers with a 301 to redirectTo, keeps path and query
 #         redirectTo: www.example.com  # set this or targetService, never both. No pod serves this host
 ingresses: []

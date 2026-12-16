@@ -8,6 +8,10 @@
 {{- fail (printf "ingress: ingress %q uses issuer %q. Only letsencrypt-staging and letsencrypt-prod exist, the two ClusterIssuers that 03_gateway ships" $ing.name $issuer) }}
 {{- end }}
 {{- range $h := $ing.hosts }}
+{{- /* An explicit empty list is falsy too, so this checks for an unset field. A redirect has nothing to block. */}}
+{{- if and (not $h.redirectTo) (kindIs "invalid" $h.blockedPaths) }}
+{{- $h = set (deepCopy $h) "blockedPaths" (list "/metrics") }}
+{{- end }}
 {{- $ctx := dict "ingress" $ing "host" $h "release" $release "cloudflareZones" $zones }}
 ---
 {{ include "ingress.gateway" $ctx }}
@@ -55,7 +59,7 @@
 {{- if and $h.redirectTo $h.requestHeaders }}
 {{- fail (printf "ingress: ingress %q host %q sets requestHeaders on a redirect host. A redirect forwards nothing to a backend, so the headers would go nowhere" $ing.name $h.subdomain) }}
 {{- end }}
-{{- if and $h.redirectTo $h.blockedPaths }}
+{{- if and $h.redirectTo (hasKey $h "blockedPaths") }}
 {{- fail (printf "ingress: ingress %q host %q sets blockedPaths on a redirect host. A redirect answers every path with a 301, so nothing would be blocked" $ing.name $h.subdomain) }}
 {{- end }}
 {{- end }}
