@@ -7,7 +7,7 @@ groups:
     folder: offgrid
     interval: 1m
     rules:
-      # The only rule with execErrState: Error, so it alerts when its own query fails.
+      # The only rule with execErrState: Alerting, so it alerts when its own query fails. Error would skip "for".
       # All other rules keep their last state on a query error. A vmsingle outage then sends this one alert,
       # not every rule at once with each $labels.* shown as "[no value]".
       - uid: metrics-datasource-down
@@ -21,9 +21,9 @@ groups:
             - vmsingle is unreachable or scraping has stopped, so no other alert can fire or clear
             - pods: kubectl -n monitoring get pods,pvc
             - logs: kubectl -n monitoring logs deploy/vmsingle-victoria-metrics-k8s-stack
-            - a node drain that moves vmsingle fires this for a few minutes, then it clears on its own
+            - a node drain moves vmsingle in about 3 minutes, so this outage is longer than a normal move
         noDataState: Alerting
-        execErrState: Error
+        execErrState: Alerting
         data:
           - refId: A
             relativeTimeRange: {from: 600, to: 0}
