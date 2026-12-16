@@ -265,6 +265,8 @@ groups:
                   evaluator: {type: gt, params: [85]}
       # For a disk under 50% free, A predicts free bytes in 24h from the last 24h trend. `lt 0` means it fills.
       # The 24h window ignores a few GiB of image pulls on a deploy day. A leak of 1 GiB/h still fires it.
+      # The 6h trend must predict a fill too. One burst of writes that then stops tilts the 24h trend for a whole
+      # day, but the flat 6h trend after it keeps the alert quiet.
       - uid: node-disk-fill-predict
         title: Node disk will fill within 24h
         condition: C
@@ -284,7 +286,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'max by (node, instance, mountpoint) (predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs"}[1d], 86400)) < 0 and max by (node, instance, mountpoint) (node_filesystem_avail_bytes{fstype=~"ext4|xfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs"}) < 0.5'
+              expr: 'max by (node, instance, mountpoint) (predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs"}[1d], 86400)) < 0 and max by (node, instance, mountpoint) (predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs"}[6h], 86400)) < 0 and max by (node, instance, mountpoint) (node_filesystem_avail_bytes{fstype=~"ext4|xfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs"}) < 0.5'
           - refId: B
             relativeTimeRange: {from: 86400, to: 0}
             datasourceUid: __expr__
