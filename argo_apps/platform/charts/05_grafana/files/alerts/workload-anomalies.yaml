@@ -271,8 +271,9 @@ groups:
               conditions:
                 - type: query
                   evaluator: {type: gt, params: [0]}
-      # Only failures from the last hour. A failed Job stays until ttlSecondsAfterFinished, and one broken run
-      # must not alert for that long.
+      # kube_job_failed is the Job's own verdict. kube_job_status_failed counts pods, so it also fires while a retry
+      # still runs. Only failures from the last hour: a failed Job stays until ttlSecondsAfterFinished, and one
+      # broken run must not alert for that long.
       - uid: job-failed
         title: Job failed
         condition: C
@@ -281,7 +282,7 @@ groups:
         annotations:
           summary: 'Job {{ $labels.namespace }}/{{ $labels.job_name }} failed'
           description: |
-            - the Job exited non-zero past its backoffLimit
+            - the Job used up its retries or ran past its deadline
             - logs: kubectl -n {{ $labels.namespace }} logs job/{{ $labels.job_name }}
             - events: kubectl -n {{ $labels.namespace }} describe job {{ $labels.job_name }}
             - fix the cause, then rerun the Job or wait for the next CronJob run
@@ -294,7 +295,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'max by (namespace, job_name) ((kube_job_status_failed > 0) and on(namespace, job_name) (time() - kube_job_status_start_time < 3600))'
+              expr: 'max by (namespace, job_name) ((kube_job_failed{condition="true"} > 0) unless on(namespace, job_name) (kube_job_failed{condition="true"} offset 1h > 0))'
           - refId: B
             relativeTimeRange: {from: 600, to: 0}
             datasourceUid: __expr__
