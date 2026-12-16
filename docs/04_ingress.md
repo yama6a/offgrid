@@ -16,8 +16,9 @@ Together they terminate TLS, then route and authenticate every host on one pinne
 CNI and the LB-IPAM provider, see [01_networking.md](01_networking.md). LB-IPAM is the Cilium allocator for
 LoadBalancer IPs.
 
-- **Edge**: the objects that expose one host. Per host a Gateway, an HTTPRoute and a ReferenceGrant. Per ingress
-  one multi-SAN `Certificate`, a single cert that lists every host of that ingress.
+- **Edge**: the objects that expose one host. Per host a Gateway, an HTTPRoute, a ReferenceGrant and an
+  HTTPRouteFilter, see [Blocked paths](#blocked-paths). Per ingress one multi-SAN `Certificate`, a single
+  cert that lists every host of that ingress.
 - **Rendering**: the shared `ingress` chart in `lib/helm/ingress/` renders every edge.
 - **SSO**: not part of the edge. `04_google_sso` applies it centrally, so charts declare plain edges and know
   nothing about SSO.
@@ -149,6 +150,12 @@ A host sets either a backend or `redirectTo`. The main use is apex to www.
 
 `blockedPaths` lists path prefixes that answer 404 at the edge. It exists for `/metrics` on an app that serves its
 metrics on the same port as its public API.
+
+| `blockedPaths` of a host with a backend | Blocked |
+|---|---|
+| not set | `/metrics`, so a new app cannot forget it |
+| a list | only the paths in the list. Name `/metrics` too, or it is public |
+| `[]` | nothing |
 
 - vmagent scrapes the pod directly, so the scrape keeps working.
 - Each path is one more rule on the host's own HTTPRoute, with an `HTTPRouteFilter` that sends the 404. So a gated
