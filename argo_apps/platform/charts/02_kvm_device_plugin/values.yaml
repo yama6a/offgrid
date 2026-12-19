@@ -1,7 +1,7 @@
 # Reports /dev/kvm as the resource devic.es/kvm. See docs/17_kvm.md.
 
 # renovate: datasource=docker depName=docker.io/squat/generic-device-plugin
-image: "squat/generic-device-plugin:latest@sha256:a6bbfb74a0baed55959626dd92534a33eec6d5c78407c711f1b0e7c1c0d1355c" # upstream tags only commits and latest, so the digest is the pin
+image: "squat/generic-device-plugin:latest@sha256:80bb979734d44e73c1a1905c93c9d84a41dcfd1713b71de16650c66188ae6d55" # upstream tags only commits and latest, so the digest is the pin
 
 count: 4 # pods per node that may hold /dev/kvm at once. KVM itself has no such limit.
 
