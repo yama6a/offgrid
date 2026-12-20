@@ -190,9 +190,12 @@ read_control_plane_ips() {
 }
 
 # Empty is valid. The exporter chart then renders nothing.
-write_gha_status_owner() {
-  say "writing GHA_STATUS_OWNER to the gha-status-exporter values (${GHA_STATUS_OWNER:-none, exporter off})"
-  ys_set "$GHS_VALUES" "\"${GHA_STATUS_OWNER}\"" gha-status-exporter owner
+write_gha_status_owners() {
+  local owner quoted=""
+  assert_gha_status_tokens
+  say "writing the GHA_STATUS_TOKENS_SECRET owners to the gha-status-exporter values (${GHA_STATUS_OWNERS:-none, exporter off})"
+  for owner in $GHA_STATUS_OWNERS; do quoted+="\"${owner}\" "; done
+  ys_set_list "$GHS_VALUES" "$quoted" gha-status-exporter owners
 }
 
 write_ingress_lb_ip() {
@@ -225,7 +228,7 @@ verify_writes() {
   _eq "workload domains" "$APP_DOMAIN" "$(yq -r '[.ingress.ingresses[].domain] | unique | join(" ")' "$WL_VALUES")"
   _eq "blackbox sso" "$BB_SSO" "$(yq -r '.probes.sso.targets | join(" ")' "$BB_VALUES")"
   _eq "blackbox open" "${BB_OPEN_URLS# }" "$(yq -r '.probes.open.targets | join(" ")' "$BB_VALUES")"
-  _eq "gha-status-exporter owner" "$GHA_STATUS_OWNER" "$(yq -r '."gha-status-exporter".owner' "$GHS_VALUES")"
+  _eq "gha-status-exporter owners" "$GHA_STATUS_OWNERS" "$(yq -r '."gha-status-exporter".owners | join(" ")' "$GHS_VALUES")"
   _eq "envoy loadBalancerIP" "$INGRESS_LB_IP" "$(yq -r '.envoyProxy.loadBalancerIP' "$EG_VALUES")"
   _eq "crowdsec ownPublicIP" "$PUBLIC_EGRESS_IP" "$(yq -r '.neverBan.ownPublicIP' "$CS_VALUES")"
   for k in kubeControllerManager kubeScheduler kubeEtcd; do
@@ -285,7 +288,7 @@ build_probe_lists
 read_control_plane_ips
 write_ingress_lb_ip
 write_public_egress_ip
-write_gha_status_owner
+write_gha_status_owners
 verify_writes
 
 summary

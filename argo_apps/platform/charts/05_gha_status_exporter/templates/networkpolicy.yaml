@@ -1,5 +1,5 @@
 {{- $ghs := index .Values "gha-status-exporter" -}}
-{{- if $ghs.owner }}
+{{- if $ghs.owners }}
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
