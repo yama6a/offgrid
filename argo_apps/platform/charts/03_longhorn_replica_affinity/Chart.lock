@@ -1,6 +1,6 @@
 dependencies:
 - name: longhorn-replica-affinity
   repository: oci://ghcr.io/yama6a/charts
-  version: 0.4.15
-digest: sha256:3188b6fdd289b3ffa213fc68711a0e3dd3fc65b656921e7cf8c2e5b2f649a298
+  version: 0.4.16
+digest: sha256:d73b4e8c82ffabaa9acf04b46ffc91e11eeedc6525ada2a168084dc10bff613d
 generated: "1970-01-01T00:00:00Z"
