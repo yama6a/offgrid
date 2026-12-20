@@ -17,7 +17,7 @@ never run on it.
 GitHub knows a check name only after the check has run once. Open a PR first, then run:
 
 ```bash
-gh api -X PUT repos/yama6a/offgrid/branches/main/protection \
+gh api -X PUT repos/pontiki-ab/offgrid/branches/main/protection \
   -H "Accept: application/vnd.github+json" --input - <<'JSON'
 {
   "required_status_checks": { "strict": false, "checks": [{"context": "ci"}] },

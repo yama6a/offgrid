@@ -4,7 +4,7 @@ Renovate opens PRs that bump every pinned dependency in the repo. Setup is in th
 [Renovate runbook](runbooks/11_renovate.md).
 
 - Config: [`/renovate.json5`](../renovate.json5). Its comments explain each manager and rule. It extends the
-  shared preset `github>yama6a/gha:default.json5`, which holds the grouping, automerge and digest-pinning rules.
+  shared preset `github>pontiki-ab/gha:default.json5`, which holds the grouping, automerge and digest-pinning rules.
 - Runner: [`.github/workflows/renovate.yaml`](../.github/workflows/renovate.yaml), daily at 05:13 UTC.
 - Gate: [`.github/workflows/ci.yaml`](../.github/workflows/ci.yaml). No PR merges until its checks pass.
 

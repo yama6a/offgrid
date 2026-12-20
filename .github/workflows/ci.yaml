@@ -34,18 +34,18 @@ jobs:
         with:
           persist-credentials: false
       # Every check runs on a PR only, and still runs and reports after an earlier check failed.
-      - uses: yama6a/gha/.github/actions/shell-checks@v2
+      - uses: pontiki-ab/gha/.github/actions/shell-checks@v2
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-      - uses: yama6a/gha/.github/actions/yaml-checks@v2
+      - uses: pontiki-ab/gha/.github/actions/yaml-checks@v2
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
       # A broken config stops every dependency update without an error.
-      - uses: yama6a/gha/.github/actions/validate-renovate-config@v2
+      - uses: pontiki-ab/gha/.github/actions/validate-renovate-config@v2
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         with:
           config-file: renovate.json5
       # The shared charts, which the render step below reaches only as a wrapper's dependency. Each one fails
       # the render on a missing required value, so it needs a fixture before lint or template can run.
-      - uses: yama6a/gha/.github/actions/helm-chart-checks@v2
+      - uses: pontiki-ab/gha/.github/actions/helm-chart-checks@v2
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         with:
           helm-version: v4.3.2 # the same helm as the setup-helm step below
@@ -118,7 +118,7 @@ jobs:
           key: ${{ steps.helm-deps.outputs.cache-primary-key }}
       # Install only. The render step below passes it a file list and needs only the flags. It runs after
       # helm-chart-checks, so its args without -strict replace the KUBECONFORM_ARGS that action exported.
-      - uses: yama6a/gha/.github/actions/kubeconform@v2
+      - uses: pontiki-ab/gha/.github/actions/kubeconform@v2
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         with:
           strict: 'false'

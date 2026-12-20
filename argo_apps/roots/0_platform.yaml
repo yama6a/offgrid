@@ -11,7 +11,7 @@ spec:
   project: default
   revisionHistoryLimit: 0
   source:
-    repoURL: https://github.com/yama6a/offgrid
+    repoURL: https://github.com/pontiki-ab/offgrid
     targetRevision: HEAD
     path: argo_apps/platform/apps
   destination:
