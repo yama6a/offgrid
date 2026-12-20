@@ -32,8 +32,7 @@ source "$ENV_FILE"
 : "${GOOGLE_SSO_CLIENT_ID:=}"
 : "${GOOGLE_SSO_CLIENT_SECRET:=}"
 : "${CLOUDFLARE_API_TOKEN_SECRET:=}"
-: "${GHA_STATUS_OWNER:=}"
-: "${GHA_STATUS_TOKEN_SECRET:=}"
+: "${GHA_STATUS_TOKENS:=}"
 : "${AWS_DEPLOY_ACCESS_KEY_ID:=}"
 : "${AWS_DEPLOY_SECRET_ACCESS_KEY_SECRET:=}"
 : "${BASE_DOMAIN:=}"
@@ -61,6 +60,11 @@ TF_DIR="${REPO_ROOT}/terraform" # the Terraform root. 10a applies it, 10b to 10e
 # The SSO cookie covers BASE_DOMAIN and its subdomains only, so a tier outside it could never log in.
 OPS_DOMAIN="ops.${BASE_DOMAIN}" # platform UIs:  <sub>.ops.<base>
 APP_DOMAIN="app.${BASE_DOMAIN}" # workloads:     <sub>.app.<base>
+
+# The owner names of GHA_STATUS_TOKENS, space-separated, in .env order. The tokens stay in GHA_STATUS_TOKENS.
+GHA_STATUS_OWNERS=""
+for _ghs_pair in $GHA_STATUS_TOKENS; do GHA_STATUS_OWNERS+="${GHA_STATUS_OWNERS:+ }${_ghs_pair%%=*}"; done
+unset _ghs_pair
 
 say() { printf '\n\033[1;36m>> %s\033[0m\n' "$*"; }
 die() {
@@ -356,6 +360,19 @@ assert_sealed_secrets_ready() {
     -o jsonpath='{.items[*].status.conditions[?(@.type=="Ready")].status}' 2> /dev/null | grep -q True \
     || die "no Ready sealed-secrets controller in ns/${SS_CONTROLLER_NS}. Is the platform app 02_sealed_secrets synced?
        kubectl -n ${SS_CONTROLLER_NS} get pods"
+}
+
+# Each owner in GHA_STATUS_TOKENS names a Deployment and a Secret key, and the chart schema refuses a duplicate.
+# The error names the entry by position, because an entry without "=" may be a bare token.
+assert_gha_status_tokens() {
+  local pair owner n=0 seen=" "
+  for pair in $GHA_STATUS_TOKENS; do
+    n=$((n + 1))
+    owner="${pair%%=*}"
+    [[ "$pair" == *=?* && "$owner" =~ ^[A-Za-z0-9-]+$ && "$seen" != *" ${owner} "* ]] \
+      || die "GHA_STATUS_TOKENS entry ${n}: not owner=token, an owner that is not a GitHub name, or a repeated owner"
+    seen+="${owner} "
+  done
 }
 
 # The recover_* scripts read the bucket with the deploy user from .env, not with the backup writer.

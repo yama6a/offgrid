@@ -189,19 +189,29 @@ Service. The Android app subscribes over the public edge `ntfy.ops.example.com`.
 
 ### GitHub Actions failures
 
-`gha-status-exporter` polls the GitHub API every 5 minutes for every non-fork, non-archived repo of
-`GHA_STATUS_OWNER`, a user or an org. It exports one series per repo and workflow on the default branch. A PodMonitor
-lets vmagent scrape it.
+`gha-status-exporter` polls the GitHub API every 5 minutes for every non-fork, non-archived repo of each watched
+owner, a GitHub user or org. It runs one Deployment per owner, named `gha-status-exporter-<owner in lower case>`.
+It exports one series per repo and workflow on the default branch, with the label `owner`. A PodMonitor lets
+vmagent scrape every owner's pod.
 
 - `gha-workflow-failed` fires while the latest finished run of a workflow ended in `failure`, `timed_out` or
   `startup_failure`. `cancelled`, `neutral`, `skipped`, `stale` and `action_required` are skipped, so the run before
   decides. It resolves when the next run passes. A queued or running run never counts.
 - Several failures at once arrive as one push with a count and the repo names. The `service: gha` route in
   `policies.yaml` groups them.
-- `gha-status-scan-failing` fires when no scan succeeded for 30 minutes, for example after the token expired.
-- The token is a fine-grained PAT with Actions read and Metadata read on all repos, and no expiry. It lives in
-  `.env` as `GHA_STATUS_TOKEN_SECRET`, and `make configure-gha-status` seals it.
-- An empty `GHA_STATUS_OWNER` deploys nothing.
+- `gha-status-scan-failing` fires once per owner when that owner had no successful scan for 30 minutes, for
+  example after its token expired. A healthy owner does not hide a failing one.
+- A fine-grained PAT reaches one owner only, so each owner has its own token. Each token has Actions read and
+  Metadata read on all repos of its owner, and no expiry.
+- `.env` holds owners and tokens in one variable, as space-separated `owner=token` pairs:
+
+  ```bash
+  GHA_STATUS_TOKENS="my-user=github_pat_1 my-org=github_pat_2"
+  ```
+
+  `make configure-values` writes the owners to the chart values. `make configure-gha-status` seals the tokens into
+  one Secret, with one key per owner. Run both after you add or remove an owner, then commit and push.
+- An empty `GHA_STATUS_TOKENS` deploys nothing.
 
 ### Watching the alert path
 

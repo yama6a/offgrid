@@ -39,7 +39,7 @@ configure-cloudflare-token: ## 04: seal the Cloudflare DNS-01 API token into cer
 	bash lib/shell/04_cloudflare_token.sh
 
 .PHONY: configure-gha-status
-configure-gha-status: ## 05: seal the GitHub token for gha-status-exporter. Needs the sealed-secrets controller and the .env token.
+configure-gha-status: ## 05: seal one GitHub token per owner for gha-status-exporter. Needs the sealed-secrets controller and the .env tokens.
 	bash lib/shell/05_gha_status_token.sh
 
 .PHONY: configure-sso
