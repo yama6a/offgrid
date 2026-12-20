@@ -313,6 +313,9 @@ groups:
                   evaluator: {type: gt, params: [0]}
       # Counts missed runs, not wall-clock time: next minus last schedule is the period. So one rule fits a
       # */7 crawler and a weekly backup. `last_successful_time > 0` stays quiet before the first run.
+      # After a schedule change, kube-state-metrics takes the next run from the old last run, so the period
+      # is wrong until the CronJob runs again. The `unless` skips a CronJob while its current schedule is
+      # younger than its last success. A schedule older than the 35d lookback never counts as changed.
       - uid: cronjob-stale
         title: CronJob has no recent success
         condition: C
@@ -326,6 +329,7 @@ groups:
             - state: kubectl -n {{ $labels.namespace }} get cronjob {{ $labels.cronjob }}
             - last runs: kubectl -n {{ $labels.namespace }} get jobs --sort-by=.metadata.creationTimestamp
             - read the logs of the last Job. Resume the CronJob if it is suspended
+            - the rule skips a CronJob whose schedule changed after its last success, until it runs once
         noDataState: OK
         execErrState: KeepLast
         data:
@@ -335,7 +339,16 @@ groups:
             model:
               refId: A
               instant: true
-              expr: '(time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time > 0)) / on(namespace, cronjob) (max by (namespace, cronjob) (kube_cronjob_next_schedule_time) - max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time))'
+              expr: |
+                (time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time > 0))
+                  / on(namespace, cronjob)
+                (max by (namespace, cronjob) (kube_cronjob_next_schedule_time) - max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time))
+                unless on(namespace, cronjob)
+                (
+                  (time() - max by (namespace, cronjob) (min by (namespace, cronjob, schedule) (min_over_time(timestamp(kube_cronjob_info)[35d:1h]))) < 34 * 86400)
+                    < on(namespace, cronjob)
+                  (time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time > 0))
+                )
           - refId: B
             relativeTimeRange: {from: 600, to: 0}
             datasourceUid: __expr__
