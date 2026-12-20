@@ -7,7 +7,7 @@ A self-hosted Kubernetes platform for a cluster you already have. [Cilium](https
 ![CNI: Cilium](https://img.shields.io/badge/CNI-Cilium-f8c517?logo=cilium&logoColor=white)
 ![GitOps: Argo CD](https://img.shields.io/badge/GitOps-Argo%20CD-ef7b4d?logo=argo&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
-![Last commit](https://img.shields.io/github/last-commit/yama6a/offgrid)
+![Last commit](https://img.shields.io/github/last-commit/pontiki-ab/offgrid)
 
 > The platform is everything that runs on a Kubernetes cluster: ingress, TLS, SSO, storage, databases, messaging,
 > monitoring, backups, and a sample workload. Argo CD delivers it from this repo.

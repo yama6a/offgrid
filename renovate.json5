@@ -2,7 +2,7 @@
   // The workflow cron sets the schedule, so a manual run works too. The shared preset holds the grouping and
   // automerge rules. A merged non-major bump reaches the cluster unattended, Cilium included. See docs/11_renovate.md.
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["github>yama6a/gha:default.json5"],
+  extends: ["github>pontiki-ab/gha:default.json5"],
 
   // Never add a "**/charts/**" disable rule. Every wrapper chart lives under /charts/, so it disables the repo.
   postUpdateOptions: ["helmUpdateSubChartArchives"],
