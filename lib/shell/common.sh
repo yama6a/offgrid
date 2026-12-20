@@ -32,7 +32,7 @@ source "$ENV_FILE"
 : "${GOOGLE_SSO_CLIENT_ID:=}"
 : "${GOOGLE_SSO_CLIENT_SECRET:=}"
 : "${CLOUDFLARE_API_TOKEN_SECRET:=}"
-: "${GHA_STATUS_TOKENS:=}"
+: "${GHA_STATUS_TOKENS_SECRET:=}"
 : "${AWS_DEPLOY_ACCESS_KEY_ID:=}"
 : "${AWS_DEPLOY_SECRET_ACCESS_KEY_SECRET:=}"
 : "${BASE_DOMAIN:=}"
@@ -61,9 +61,9 @@ TF_DIR="${REPO_ROOT}/terraform" # the Terraform root. 10a applies it, 10b to 10e
 OPS_DOMAIN="ops.${BASE_DOMAIN}" # platform UIs:  <sub>.ops.<base>
 APP_DOMAIN="app.${BASE_DOMAIN}" # workloads:     <sub>.app.<base>
 
-# The owner names of GHA_STATUS_TOKENS, space-separated, in .env order. The tokens stay in GHA_STATUS_TOKENS.
+# The owner names of GHA_STATUS_TOKENS_SECRET, space-separated, in .env order. The tokens stay in GHA_STATUS_TOKENS_SECRET.
 GHA_STATUS_OWNERS=""
-for _ghs_pair in $GHA_STATUS_TOKENS; do GHA_STATUS_OWNERS+="${GHA_STATUS_OWNERS:+ }${_ghs_pair%%=*}"; done
+for _ghs_pair in $GHA_STATUS_TOKENS_SECRET; do GHA_STATUS_OWNERS+="${GHA_STATUS_OWNERS:+ }${_ghs_pair%%=*}"; done
 unset _ghs_pair
 
 say() { printf '\n\033[1;36m>> %s\033[0m\n' "$*"; }
@@ -362,15 +362,15 @@ assert_sealed_secrets_ready() {
        kubectl -n ${SS_CONTROLLER_NS} get pods"
 }
 
-# Each owner in GHA_STATUS_TOKENS names a Deployment and a Secret key, and the chart schema refuses a duplicate.
+# Each owner in GHA_STATUS_TOKENS_SECRET names a Deployment and a Secret key, and the chart schema refuses a duplicate.
 # The error names the entry by position, because an entry without "=" may be a bare token.
 assert_gha_status_tokens() {
   local pair owner n=0 seen=" "
-  for pair in $GHA_STATUS_TOKENS; do
+  for pair in $GHA_STATUS_TOKENS_SECRET; do
     n=$((n + 1))
     owner="${pair%%=*}"
     [[ "$pair" == *=?* && "$owner" =~ ^[A-Za-z0-9-]+$ && "$seen" != *" ${owner} "* ]] \
-      || die "GHA_STATUS_TOKENS entry ${n}: not owner=token, an owner that is not a GitHub name, or a repeated owner"
+      || die "GHA_STATUS_TOKENS_SECRET entry ${n}: not owner=token, an owner that is not a GitHub name, or a repeated owner"
     seen+="${owner} "
   done
 }

@@ -1,7 +1,7 @@
 # See docs/06_monitoring.md.
 
 gha-status-exporter:
-  owners: [] # written by 04_values.sh from the owners in GHA_STATUS_TOKENS in .env. One Deployment per owner. Empty renders nothing
+  owners: [] # written by 04_values.sh from the owners in GHA_STATUS_TOKENS_SECRET in .env. One Deployment per owner. Empty renders nothing
 
   # 05_gha_status_token.sh reads the name and seals one key per owner into this Secret.
   token:

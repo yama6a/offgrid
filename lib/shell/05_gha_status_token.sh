@@ -20,8 +20,8 @@ SEAL_NAME="" # set by read_secret_ref
 
 # Empty tokens seal nothing. The stale sealed file goes too, or ArgoCD keeps its Secret.
 handle_disabled() {
-  [ -n "${GHA_STATUS_TOKENS}" ] && return 0
-  say "GHA_STATUS_TOKENS is empty in .env. No token is sealed."
+  [ -n "${GHA_STATUS_TOKENS_SECRET}" ] && return 0
+  say "GHA_STATUS_TOKENS_SECRET is empty in .env. No token is sealed."
   if [ -f "$SEALED_OUT" ]; then
     rm -f "$SEALED_OUT" && ok "removed stale $(basename "$SEALED_OUT")" || bad "failed to remove ${SEALED_OUT}"
   else
@@ -64,7 +64,7 @@ check_owners_written() {
 seal_tokens() {
   local pairs
   say "sealing the GitHub tokens into ${SEALED_OUT}"
-  read -r -a pairs <<< "$GHA_STATUS_TOKENS"
+  read -r -a pairs <<< "$GHA_STATUS_TOKENS_SECRET"
   seal_secret "$SEAL_NAME" "$SEAL_NS" "$SEALED_OUT" "${pairs[@]}"
 }
 

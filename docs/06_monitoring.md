@@ -206,12 +206,12 @@ vmagent scrape every owner's pod.
 - `.env` holds owners and tokens in one variable, as space-separated `owner=token` pairs:
 
   ```bash
-  GHA_STATUS_TOKENS="my-user=github_pat_1 my-org=github_pat_2"
+  GHA_STATUS_TOKENS_SECRET="my-user=github_pat_1 my-org=github_pat_2"
   ```
 
   `make configure-values` writes the owners to the chart values. `make configure-gha-status` seals the tokens into
   one Secret, with one key per owner. Run both after you add or remove an owner, then commit and push.
-- An empty `GHA_STATUS_TOKENS` deploys nothing.
+- An empty `GHA_STATUS_TOKENS_SECRET` deploys nothing.
 
 ### Watching the alert path
 

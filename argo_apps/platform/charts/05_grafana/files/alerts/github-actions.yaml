@@ -66,7 +66,7 @@ groups:
             - failed scans in the last hour: sum(increase(gha_exporter_job_runs_total{owner="{{ $labels.owner }}", task="scan", result="error"}[1h]))
             - a revoked or expired token is the usual cause
             - logs: kubectl -n gha-status-exporter logs -l gha-status-exporter/owner={{ $labels.owner }}
-            - to rotate: create a new token for {{ $labels.owner }}, put it in GHA_STATUS_TOKENS in .env, run make configure-gha-status, commit and push
+            - to rotate: create a new token for {{ $labels.owner }}, put it in GHA_STATUS_TOKENS_SECRET in .env, run make configure-gha-status, commit and push
         noDataState: OK
         execErrState: KeepLast
         data:

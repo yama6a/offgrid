@@ -116,11 +116,11 @@ reseal_cloudflare_token() {
 
 # Sealing needs the live controller. Empty tokens also mean no owners, so 04_values left the exporter off.
 seal_gha_status_token() {
-  if [ -n "$GHA_STATUS_TOKENS" ]; then
+  if [ -n "$GHA_STATUS_TOKENS_SECRET" ]; then
     run_step "seal the GitHub tokens for gha-status-exporter" "$STEP_DIR" 05_gha_status_token.sh best-effort \
       "05_gha_status_token did not complete. Run 'make configure-gha-status', then commit and push."
   else
-    step "seal the gha-status-exporter GitHub tokens: skipped, GHA_STATUS_TOKENS is empty"
+    step "seal the gha-status-exporter GitHub tokens: skipped, GHA_STATUS_TOKENS_SECRET is empty"
   fi
 }
 

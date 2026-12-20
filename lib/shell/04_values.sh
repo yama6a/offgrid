@@ -193,7 +193,7 @@ read_control_plane_ips() {
 write_gha_status_owners() {
   local owner quoted=""
   assert_gha_status_tokens
-  say "writing the GHA_STATUS_TOKENS owners to the gha-status-exporter values (${GHA_STATUS_OWNERS:-none, exporter off})"
+  say "writing the GHA_STATUS_TOKENS_SECRET owners to the gha-status-exporter values (${GHA_STATUS_OWNERS:-none, exporter off})"
   for owner in $GHA_STATUS_OWNERS; do quoted+="\"${owner}\" "; done
   ys_set_list "$GHS_VALUES" "$quoted" gha-status-exporter owners
 }
