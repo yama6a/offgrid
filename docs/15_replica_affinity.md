@@ -15,7 +15,7 @@ How to opt a workload in and check it: [runbooks/15_replica_affinity.md](runbook
 |---|---|
 | App | `longhorn-replica-affinity`, wave 3 |
 | Wrapper chart | `argo_apps/platform/charts/03_longhorn_replica_affinity/` |
-| Upstream chart | `oci://ghcr.io/yama6a/charts/longhorn-replica-affinity` |
+| Upstream chart | `oci://ghcr.io/pontiki-ab/charts/longhorn-replica-affinity` |
 | Behaviour, values, metrics | [upstream README](https://github.com/pontiki-ab/longhorn-replica-affinity) |
 
 ## Decisions
