@@ -18,8 +18,10 @@ groups:
           description: |
             - the container hit its memory limit and the kernel killed it
             - events: kubectl -n {{ $labels.namespace }} describe pod {{ $labels.pod }}
-            - raise the limit in values.yaml, or fix the leak
-            - compare container_memory_working_set_bytes with the limit
+            - compare container_memory_working_set_bytes with the limit. A slow climb is a leak: fix the leak
+            - a flat line far below the limit is a burst of a few seconds, which the metric samples miss. Read the container's logs of the last 10 seconds before Finished in the describe output
+            - several pods killed in the same second also point to a burst. For a public app, the Envoy access log of that minute names the client
+            - fix for a burst: raise the memory limit in values.yaml, then make each request use less memory
         noDataState: OK
         execErrState: KeepLast
         data:
