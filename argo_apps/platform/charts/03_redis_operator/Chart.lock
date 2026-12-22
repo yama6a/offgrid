@@ -1,6 +1,6 @@
 dependencies:
 - name: redis-operator
   repository: https://ot-container-kit.github.io/helm-charts/
-  version: 0.28.0
-digest: sha256:a5767960f5bb456c3a7f04fa9e5a1839cf8e4a3a51bd276b549ba3038e91bfee
+  version: 0.28.1
+digest: sha256:6a6a8049649823ab0794171ae00b598293f63170dc83025867662a39d2221127
 generated: "1970-01-01T00:00:00Z"
