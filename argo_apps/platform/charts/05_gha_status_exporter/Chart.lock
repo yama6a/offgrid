@@ -1,6 +1,6 @@
 dependencies:
 - name: gha-status-exporter
   repository: oci://ghcr.io/pontiki-ab/charts
-  version: 1.0.1
-digest: sha256:2267f732a25344bbaeca50c4d5711f98b32d7ce1d47d77bd7313bfde42a37001
+  version: 1.0.3
+digest: sha256:ccd6b998864be1c2643ff88366e05a366059e625d36f701d6046be4e73f94e81
 generated: "1970-01-01T00:00:00Z"
