@@ -1,6 +1,6 @@
 app:
   name: sample-audit-logger
-  image: "ghcr.io/pontiki-ab/pi5-k8s-sample-app:99"   # one image with three binaries: /manager, /signup, /auditor
+  image: "ghcr.io/pontiki-ab/pi5-k8s-sample-app:100"   # one image with three binaries: /manager, /signup, /auditor
   command: ["/auditor"]
   replicas: 1
   resources:
