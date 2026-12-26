@@ -1,0 +1,46 @@
+apiVersion: 1
+groups:
+  # Envoy fails open, so a dead bouncer looks the same as a quiet day. Nothing else notices.
+  - orgId: 1
+    name: crowdsec
+    folder: offgrid
+    interval: 1m
+    rules:
+      - uid: crowdsec-not-blocking
+        title: CrowdSec does not block
+        condition: C
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Envoy lets requests through without a CrowdSec check'
+          description: |
+            - Envoy gets no answer from the CrowdSec bouncer, so banned IPs reach the apps. Visitors notice nothing
+            - pods: kubectl -n crowdsec get pods. Both crowdsec-bouncer pods must be Ready
+            - logs: kubectl -n crowdsec logs deploy/crowdsec-bouncer
+            - "initial decision sync has not completed": the bouncer cannot read the bans from LAPI. Check the LAPI pod
+            - "access forbidden": LAPI does not know the key. See "Rotate the bouncer key" in docs/runbooks/16_edge_protection.md
+        noDataState: OK
+        execErrState: KeepLast
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: VictoriaMetrics
+            model:
+              refId: A
+              instant: true
+              expr: '100 * sum(rate(envoy_http_ext_authz_failure_mode_allowed[5m])) / (sum(rate(envoy_http_ext_authz_failure_mode_allowed[5m])) + sum(rate(envoy_http_ext_authz_ok[5m])) + sum(rate(envoy_http_ext_authz_denied[5m])))'
+          - refId: B
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last, datasource: {type: __expr__, uid: __expr__}}
+          - refId: C
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              datasource: {type: __expr__, uid: __expr__}
+              conditions:
+                - type: query
+                  evaluator: {type: gt, params: [10]}

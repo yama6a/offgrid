@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: crowdsec-bouncer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: crowdsec-bouncer
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: crowdsec-bouncer
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s

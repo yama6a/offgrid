@@ -64,6 +64,8 @@ spec:
         - matchLabels:
             k8s-app: {{ .Release.Name }}
             type: agent
+        - matchLabels:
+            app.kubernetes.io/name: crowdsec-bouncer
       toPorts:
         - ports:
             - { port: "8080", protocol: TCP }

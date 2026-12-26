@@ -3,6 +3,7 @@ groups:
   # One alert per route. Envoy labels upstream stats envoy_cluster_name="httproute/<gw-ns>/<route>/rule/N".
   # The httproute/.+ filter skips Envoy's internal clusters, for example xds_cluster and prometheus_stats.
   # The error-ratio rules need more than 0.2 requests per second, so a few requests cannot fire them.
+  # The 4xx rule subtracts ext_authz_denied. Envoy counts each request that CrowdSec blocks as a 403 of the route.
   # envoy_cluster_upstream_rq_time is in milliseconds.
   - orgId: 1
     name: ingress-http
@@ -68,7 +69,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: '100 * sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_xx{envoy_response_code_class="4", envoy_cluster_name=~"httproute/.+"}[5m])) / sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_total{envoy_cluster_name=~"httproute/.+"}[5m])) and sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_total{envoy_cluster_name=~"httproute/.+"}[5m])) > 0.2'
+              expr: '100 * (sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_xx{envoy_response_code_class="4", envoy_cluster_name=~"httproute/.+"}[5m])) - (sum by (envoy_cluster_name) (rate(envoy_cluster_ext_authz_denied{envoy_cluster_name=~"httproute/.+"}[5m])) default 0)) / sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_total{envoy_cluster_name=~"httproute/.+"}[5m])) and sum by (envoy_cluster_name) (rate(envoy_cluster_upstream_rq_total{envoy_cluster_name=~"httproute/.+"}[5m])) > 0.2'
           - refId: B
             relativeTimeRange: {from: 600, to: 0}
             datasourceUid: __expr__

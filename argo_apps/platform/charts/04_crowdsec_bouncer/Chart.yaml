@@ -1,0 +1,5 @@
+apiVersion: v2
+name: crowdsec-bouncer
+description: Makes Envoy ask CrowdSec about every request. The bouncer keeps the bans of LAPI in memory and answers 403 for a banned IP. Envoy lets the request through when no answer comes. Delete the Application to stop all blocking.
+type: application
+version: 0.1.0 # nothing publishes this chart, so never bump it

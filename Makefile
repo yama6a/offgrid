@@ -50,6 +50,10 @@ configure-sso: ## 04: write the SSO client ID and seal the OAuth client secret. 
 configure-crowdsec: ## 05: generate and seal the CrowdSec LAPI secrets. Needs the sealed-secrets controller. Each run rotates them.
 	bash lib/shell/05_crowdsec_secrets.sh
 
+.PHONY: configure-crowdsec-bouncer
+configure-crowdsec-bouncer: ## 05: generate and seal the key of Envoy's CrowdSec bouncer. Needs the sealed-secrets controller. Each run rotates it.
+	bash lib/shell/05_crowdsec_bouncer_key.sh
+
 .PHONY: configure-ntfy-auth
 configure-ntfy-auth: ## 06: seed the ntfy users and ACLs, and seal Grafana's ntfy write token. Needs 05_ntfy synced and the .env secret.
 	bash lib/shell/06_ntfy_auth.sh

@@ -13,6 +13,9 @@ LAPI="kubectl -n crowdsec exec deploy/crowdsec-lapi -c crowdsec-lapi --"
 AGENT="kubectl -n crowdsec exec deploy/crowdsec-agent -c crowdsec-agent --"
 ```
 
+Never run `cscli alerts list` with `--limit 0` and a range of several days. LAPI and `cscli` share one memory limit,
+and the kernel kills both. For a long range, query VictoriaLogs for `crowdsec_alert:ban` instead.
+
 ## Install
 
 1. Generate and seal the LAPI secrets, then commit and push. Each run rotates both values.
@@ -24,7 +27,15 @@ AGENT="kubectl -n crowdsec exec deploy/crowdsec-agent -c crowdsec-agent --"
    Expected: `[PASS] encryptedData has csLapiSecret` and `[PASS] encryptedData has registrationToken`. Until
    the Secret exists, the LAPI and agent pods wait in `CreateContainerConfigError`.
 
-2. Set `PUBLIC_EGRESS_IP` in `.env`, run `make configure-values`, then commit and push.
+2. Generate and seal the bouncer key.
+
+   ```bash
+   make configure-crowdsec-bouncer
+   ```
+
+   Expected: `[PASS] encryptedData has apiKey`. LAPI does not start without this Secret.
+
+3. Set `PUBLIC_EGRESS_IP` in `.env`, run `make configure-values`, then commit and push.
 
 ## Check that it works
 
@@ -66,6 +77,82 @@ AGENT="kubectl -n crowdsec exec deploy/crowdsec-agent -c crowdsec-agent --"
    ```
 
    Expected during the audit: `No active decisions`.
+
+6. Check that the bouncer reads from LAPI.
+
+   ```bash
+   $LAPI cscli bouncers list
+   ```
+
+   Expected: `envoy` and one `envoy@<pod IP>` per further pod, each with a `Last API pull` under a minute old. An IP
+   of a pod that is gone stays in the list.
+
+7. Check that every Gateway and SSO policy is in effect.
+
+   ```bash
+   kubectl -n gateway get securitypolicy -o json | jq -r '.items[] | .metadata.name as $n
+     | .status.ancestors[].conditions[] | [$n, .type, .status, .message] | @tsv' | sort -u
+   ```
+
+   Expected: `Accepted True` for each policy, and `Merged with policy gateway/crowdsec` for each `sso-` policy. The
+   word `Overridden` on `crowdsec` means that a route policy lacks `mergeType: StrategicMerge`.
+
+## Unban an IP
+
+1. Find out why it is banned.
+
+   ```bash
+   $LAPI cscli decisions list --ip <ip>
+   ```
+
+2. Delete the ban. The bouncer drops it within 10 seconds.
+
+   ```bash
+   $LAPI cscli decisions delete --ip <ip>
+   ```
+
+   Expected: `1 decision(s) deleted`.
+
+3. If the IP must never be banned again, follow [Whitelist a noisy host or client](#whitelist-a-noisy-host-or-client).
+
+## Pause the blocking
+
+| Way | Effect |
+|---|---|
+| Delete all bans: `$LAPI cscli decisions delete --all` | Stops blocking within 10 seconds. New bans block again |
+| Remove `apps/templates/04_crowdsec_bouncer.yaml` in a commit | Stops all blocking after the sync. CrowdSec keeps detecting |
+| Set `simulation: true` in `03_crowdsec/values.yaml` in a commit | New bans no longer block. The bans that exist stay until they end, so delete them too |
+
+Scaling the bouncer to 0 by hand does not hold. Argo CD scales it back up.
+
+## Rotate the bouncer key
+
+LAPI keeps the first key it got for a bouncer name, so the old one must go first.
+
+1. Generate and seal a new key, and commit it.
+
+   ```bash
+   make configure-crowdsec-bouncer
+   ```
+
+2. Delete the old key. The running pods keep their bans.
+
+   ```bash
+   $LAPI cscli bouncers delete envoy
+   ```
+
+   Expected: `bouncer 'envoy' deleted successfully`.
+
+3. Push right after that. Reloader restarts LAPI, which registers the new key, and then the bouncer.
+
+4. Check that the new key works.
+
+   ```bash
+   $LAPI cscli bouncers list
+   ```
+
+   Expected: `envoy` with a fresh `Last API pull`. The bouncer log line `access forbidden` means that LAPI started
+   before step 2. Repeat step 2 and run `kubectl -n crowdsec rollout restart deploy/crowdsec-lapi`.
 
 ## Check the crawler allowlist
 
@@ -122,6 +209,7 @@ Expected: the same lines as the sidecar log, and `[PASS] every source loaded`.
 
 ## Whitelist a noisy host or client
 
-Add a client IP or range to `neverBan.cidrs` in `argo_apps/platform/charts/03_crowdsec/values.yaml`. Add any other
+Add a client IP or range to `neverBan.cidrs` in `argo_apps/platform/charts/03_crowdsec/values.yaml` and to
+`neverBlock.cidrs` in `argo_apps/platform/charts/04_crowdsec_bouncer/values.yaml`. Add any other
 rule as an `expression` in the `never-ban.yaml` key of `templates/agent-files-configmap.yaml`. Push. Reloader
 restarts the agent when the ConfigMap changes.

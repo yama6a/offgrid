@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crowdsec-bouncer
+  namespace: {{ .Release.Namespace }}
+data:
+  # trustedIPHeader stays unset. The bouncer's docs suggest X-Envoy-External-Address, but Envoy does not set that
+  # header here, so a client could forge it.
+  config.yaml: |
+    trustedProxies:
+      {{- toYaml .Values.trustedProxyCIDRs | nindent 6 }}
+    exemptIPs:
+      {{- toYaml .Values.neverBlock.cidrs | nindent 6 }}
+      {{- with .Values.neverBlock.ownPublicIP }}
+      - {{ . | quote }}
+      {{- end }}
+    bouncer:
+      lapiURL: {{ .Values.lapiURL }}
+    templates:
+      deniedTemplatePath: /etc/bouncer/denied.html
+    prometheus:
+      enabled: true
+  # Replaces the built-in page, which tells a scanner the scenario it tripped.
+  denied.html: |
+    <!doctype html>
+    <html lang="en">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Access blocked</title>
+    <h1>Access blocked</h1>
+    <p>Your IP address sent requests that look like an automated scan. The block ends by itself within a few hours.</p>
+    </html>

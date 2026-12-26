@@ -15,7 +15,7 @@ cd "$REPO_ROOT" || exit 1
 
 # ---- knobs ----
 STEP=0
-STEP_TOTAL=20           # the number of step and run_step calls below. Change it when you add or remove a step.
+STEP_TOTAL=21           # the number of step and run_step calls below. Change it when you add or remove a step.
 STEP_DIR="$SCRIPT_DIR"  # the step scripts sit next to this one
 INGRESS_GW_NS="gateway" # namespace of the shared Gateway
 INGRESS_HOSTS=""        # space-separated hosts to check. Empty means all hosts on the Gateways.
@@ -124,10 +124,12 @@ seal_gha_status_token() {
   fi
 }
 
-# Generates its own values, so it always runs.
+# Both scripts generate their own values, so they always run.
 seal_crowdsec_secrets() {
   run_step "generate and seal the CrowdSec LAPI secrets" "$STEP_DIR" 05_crowdsec_secrets.sh best-effort \
     "05_crowdsec_secrets did not complete. Run 'make configure-crowdsec', then commit and push."
+  run_step "generate and seal the CrowdSec bouncer key" "$STEP_DIR" 05_crowdsec_bouncer_key.sh best-effort \
+    "05_crowdsec_bouncer_key did not complete. Run 'make configure-crowdsec-bouncer', then commit and push."
 }
 
 # 02b generates its own webhook secret, so it always runs. The GitHub side needs public DNS and the prod cert,

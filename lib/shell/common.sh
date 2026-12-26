@@ -430,15 +430,17 @@ seal_secret() {
   local name="$1" ns="$2" out="$3"
   shift 3
   local pair key value manifest
-  local args=()
   [ "$#" -gt 0 ] || die "seal_secret ${name}: no key=value pairs given"
   for pair in "$@"; do
     case "$pair" in *=*) ;; *) die "seal_secret ${name}: '${pair}' is not key=value" ;; esac
     # An empty value would match everything in the plaintext check below.
     [ -n "${pair#*=}" ] || die "seal_secret ${name}: key '${pair%%=*}' has an empty value"
-    args+=(--from-literal="$pair")
+    # The env file below holds one pair per line, so a second line would become a pair of its own.
+    case "$pair" in *$'\n'*) die "seal_secret ${name}: key '${pair%%=*}' has a value with a line break" ;; esac
   done
-  manifest="$(kubectl create secret generic "$name" -n "$ns" --dry-run=client -o yaml "${args[@]}")" \
+  # Through stdin, because anyone on the machine can read a command line in `ps`.
+  manifest="$(printf '%s\n' "$@" | kubectl create secret generic "$name" -n "$ns" --dry-run=client -o yaml \
+    --from-env-file=/dev/stdin)" \
     || die "kubectl could not build the ${name} Secret"
   kubeseal_to "$out" <<< "$manifest"
   ok "sealed ${name} into ${out}, namespace ${ns}. Any old file was overwritten."
@@ -447,7 +449,7 @@ seal_secret() {
     key="${pair%%=*}"
     value="${pair#*=}"
     grep -q "$key" "$out" && ok "encryptedData has ${key}" || bad "encryptedData missing ${key}"
-    grep -qF "$value" "$out" && bad "plaintext ${key} in output. Do not commit it." || ok "no plaintext ${key} in output"
+    [[ "$(< "$out")" == *"$value"* ]] && bad "plaintext ${key} in output. Do not commit it." || ok "no plaintext ${key} in output"
   done
 }
 

@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crowdsec-bouncer
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: crowdsec-bouncer
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 0 # recovery is a git revert, never a rollback
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: crowdsec-bouncer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: crowdsec-bouncer
+    spec:
+      priorityClassName: platform-critical
+      automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: crowdsec-bouncer
+          matchLabelKeys: [pod-template-hash]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bouncer
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          args: ["serve", "--config", "/etc/bouncer/config.yaml"]
+          env:
+            - name: ENVOY_BOUNCER_BOUNCER_APIKEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.apiKeySecret.name }}
+                  key: {{ .Values.apiKeySecret.key }}
+          ports:
+            - { name: grpc, containerPort: 8080 }
+            - { name: metrics, containerPort: 9090 }
+          livenessProbe:
+            grpc: { port: 8080, service: liveness }
+          # Ready only after the first full sync from LAPI, so a rollout keeps the old pods until the new ones know the bans.
+          readinessProbe:
+            grpc: { port: 8080, service: readiness }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources: {{ .Values.resources | toYaml | nindent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /etc/bouncer, readOnly: true }
+      volumes:
+        - name: config
+          configMap:
+            name: crowdsec-bouncer
