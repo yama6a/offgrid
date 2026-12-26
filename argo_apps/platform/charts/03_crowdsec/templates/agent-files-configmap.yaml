@@ -17,12 +17,13 @@ data:
   nextjs-rsc.yaml: |
     {{- .Files.Get "files/parsers/nextjs-rsc.yaml" | nindent 4 }}
   # s02-enrich: drops events that must never lead to a ban, before any scenario sees them. CCBot is on the
-  # crawler allowlist, but http-bad-user-agent flags its user agent from any IP.
+  # crawler allowlist, but http-bad-user-agent flags its user agent from any IP. A request that the bouncer
+  # blocked must not count, or a visitor who reloads the 403 page keeps the ban alive.
   never-ban.yaml: |
     name: local/never-ban
-    description: "Drop events from private ranges, the own public IP and CCBot"
+    description: "Drop events from private ranges, the own public IP and CCBot, and requests the bouncer blocked"
     whitelist:
-      reason: "private range, own public IP or CCBot"
+      reason: "private range, own public IP, CCBot or already blocked"
       cidr:
         {{- toYaml .Values.neverBan.cidrs | nindent 8 }}
       {{- with .Values.neverBan.ownPublicIP }}
@@ -31,3 +32,4 @@ data:
       {{- end }}
       expression:
         - evt.Parsed.http_user_agent matches '(?i)CCBot'
+        - evt.Unmarshaled.envoy.response_code_details == 'ext_authz_denied'

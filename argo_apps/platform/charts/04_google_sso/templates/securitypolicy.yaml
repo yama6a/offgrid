@@ -9,6 +9,8 @@ metadata:
   name: sso-{{ $slug }}
   namespace: {{ $.Values.namespace }}
 spec:
+  # Without a mergeType, this policy replaces any SecurityPolicy on the Gateway, and the gated hosts lose its checks.
+  mergeType: StrategicMerge
   # The ingress chart names a route after its host, with dots turned into dashes. So these names resolve
   # whichever chart created the route.
   targetRefs:

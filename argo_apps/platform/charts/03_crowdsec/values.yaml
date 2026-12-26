@@ -20,12 +20,12 @@ crowdsec:
     tag: v1.8.3
 
   config:
-    # Audit mode: every decision is stored as simulated, and LAPI never hands a simulated decision to a bouncer.
+    # true stores every new ban as simulated. LAPI never hands a simulated ban to the bouncer, so nothing new blocks.
     simulation.yaml: |
-      simulation: true
+      simulation: false
       exclusions: []
-    # auto_registration lets the agent register with the chart's token from the pod ranges. The community
-    # blocklist would add real decisions, which simulation does not cover, so both pulls stay off.
+    # auto_registration lets the agent register with the chart's token from the pod ranges. Both
+    # blocklist pulls stay off, because they need signal sharing. See docs/16_edge_protection.md.
     config.yaml.local: |
       api:
         server:
@@ -93,6 +93,11 @@ crowdsec:
 
   lapi:
     replicas: 1
+    env:
+      # LAPI registers the bouncer `envoy` with this key at start, but only when no bouncer of that name exists. So a
+      # new key needs `cscli bouncers delete envoy` first. 05_crowdsec_bouncer_key.sh generates and seals it.
+      - name: BOUNCER_KEY_envoy
+        valueFrom: { secretKeyRef: { name: crowdsec-bouncer-key, key: apiKey } }
     podSecurityContext:
       seccompProfile: { type: RuntimeDefault }
     securityContext:
@@ -100,8 +105,8 @@ crowdsec:
       privileged: false
       capabilities: { drop: ["ALL"] }
     resources:
-      requests: { cpu: 20m, memory: 96Mi }
-      limits:   { memory: 256Mi }
+      requests: { cpu: 20m, memory: 128Mi }
+      limits:   { memory: 512Mi } # a long `cscli alerts list` runs in this container too, and LAPI builds the list in memory
     persistentVolume:
       data: # the SQLite database: alerts, decisions, machines, allowlists
         storageClassName: longhorn-r2-retained-with-backups
@@ -174,7 +179,7 @@ crowdsec:
         privileged: false
         capabilities: { drop: ["ALL"] }
     resources:
-      requests: { cpu: 20m, memory: 128Mi }
+      requests: { cpu: 20m, memory: 256Mi }
       limits:   { memory: 384Mi }
     metrics:
       podMonitor:

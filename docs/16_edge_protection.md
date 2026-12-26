@@ -1,16 +1,15 @@
 # Edge protection
 
-CrowdSec reads the Envoy access log and finds scanners and abusive IPs. It runs in audit mode: it records each
-ban it would make as simulated, and nothing blocks. A later bouncer at Envoy enforces the bans.
+CrowdSec reads the Envoy access log and finds scanners and abusive IPs. The bouncer answers Envoy for every
+request: 403 for a banned IP, pass for the rest. A ban lasts 4 hours.
 
-How to read alerts, check the allowlist and refresh it: [runbooks/16_edge_protection.md](runbooks/16_edge_protection.md).
+How to read alerts, unban an IP, pause the blocking and check the allowlist: [runbooks/16_edge_protection.md](runbooks/16_edge_protection.md).
 
 | | |
 |---|---|
-| App | `crowdsec`, wave 3, namespace `crowdsec` |
-| Wrapper chart | `argo_apps/platform/charts/03_crowdsec/` |
-| Upstream chart | `crowdsec` from `https://crowdsecurity.github.io/helm-charts` |
-| Workloads | the agent, which parses and detects. LAPI (local API), which stores alerts and decisions in SQLite. |
+| Apps | `crowdsec`, wave 3, and `crowdsec-bouncer`, wave 4. Both in namespace `crowdsec` |
+| Charts | `argo_apps/platform/charts/03_crowdsec/` wraps `crowdsec` from `https://crowdsecurity.github.io/helm-charts`. `04_crowdsec_bouncer/` has its own templates |
+| Workloads | the agent, which parses and detects. LAPI (local API), which stores alerts and decisions in SQLite. The bouncer, which holds a copy of the bans in memory. |
 
 ## Decisions
 
@@ -24,12 +23,9 @@ How to read alerts, check the allowlist and refresh it: [runbooks/16_edge_protec
   [04_ingress.md](04_ingress.md#client-ip).
 - **Global scope.** Detection and bans cover every host the same way. A host that trips a scenario on purpose
   gets a global whitelist entry, not a per-host setting.
-- **Simulation and no blocklist pull during the audit.** `simulation: true` stores every decision as simulated,
-  and LAPI never hands a simulated decision to a bouncer. Community blocklist decisions are never simulated, so
-  both pulls stay off until blocking starts.
-- **No signal sharing.** `online_client.sharing: false` keeps every visitor IP in the cluster, so the privacy
-  pages of the sites do not name CrowdSec. The community blocklist needs sharing. Turning it on means naming
-  CrowdSec SAS on every site's privacy page first.
+- **No community blocklist and no signal sharing.** Only our own scenarios ban. `online_client.sharing: false` keeps
+  every visitor IP in the cluster, so the privacy pages of the sites do not name CrowdSec. The community blocklist
+  needs sharing, so both pulls stay off.
 - **SQLite on `longhorn-r2-retained-with-backups`.** One LAPI replica writes the database, and the volume backups
   are its only copy. Both PVCs carry `Prune=false,Delete=false`.
 - **The LAPI secrets are sealed, not chart-generated.** The chart generates them with Helm `lookup`, which Argo CD
@@ -44,9 +40,27 @@ How to read alerts, check the allowlist and refresh it: [runbooks/16_edge_protec
 - **The chart's acquisition list holds a placeholder.** The chart refuses to render without one, and its schema
   has no `kubernetes` source. The real acquisition is `files/acquis-envoy.yaml`.
 
+## The bouncer
+
+- **`kdwils/envoy-proxy-crowdsec-bouncer`,** because it is the only maintained CrowdSec bouncer for Envoy. Its README
+  says it is not tested in production. Fail-open below limits what a bug in it can break.
+- **Its own Argo CD app,** so deleting one Application stops all blocking and leaves the detection running.
+- **One SecurityPolicy for every Gateway.** `crowdsec` in namespace `gateway` selects all Gateways, so a new host is
+  covered without a change in its chart.
+- **A SecurityPolicy on a route needs `mergeType: StrategicMerge`.** Without it, that policy replaces `crowdsec` on its
+  hosts, and nothing reports it. The SSO policies set it. Envoy asks the bouncer before it sends anyone to Google.
+- **The bouncer finds the client IP itself.** It walks `X-Forwarded-For` from the right, skips the Cloudflare ranges
+  and takes the first other IP. Envoy always appends the address it got the connection from, so a client can forge
+  only entries further left. The result is the same IP that Envoy logs and CrowdSec bans.
+- **`trustedProxyCIDRs` exists twice,** here and in `03_gateway`. Helm charts cannot share values. Change both together.
+- **A request the bouncer blocked never counts towards a new ban.** The `never-ban` parser drops it. Otherwise a
+  visitor who reloads the 403 page would keep their own ban alive.
+- **The key is a Secret of `03_crowdsec`,** because LAPI does not start without it and the bouncer app can go alone.
+
 ## Who is never banned
 
-Three layers, from earliest to latest:
+Three layers in CrowdSec, from earliest to latest. The bouncer adds a fourth: it always lets `neverBlock` in its
+`values.yaml` through, even with a ban added by hand.
 
 | Layer | Where | Covers |
 |---|---|---|
@@ -71,5 +85,15 @@ Three layers, from earliest to latest:
 
 ## Fail-open
 
-A broken CrowdSec must not block. In audit mode nothing blocks at all. Once the bouncer runs, Envoy fails open
-when the bouncer is down or slow. When LAPI is down and the bouncer still runs, the bouncer keeps its cached bans.
+A broken CrowdSec must not block a visitor.
+
+| Failure | Result |
+|---|---|
+| No bouncer pod runs | Every request passes |
+| The bouncer takes longer than 200ms (`authTimeout`) | That request passes after 200ms |
+| The bouncer restarts while LAPI is down | Every request passes until LAPI is back. The pod is not Ready without a full copy of the bans |
+| LAPI is down and the bouncer keeps running | The known bans stay, even past their end. No new ban arrives. Accepted, because the bouncer has no setting to drop them |
+| The `crowdsec-bouncer` app is deleted | Every request passes, and the SSO still works |
+
+Visitors notice none of these, so the Grafana alert `CrowdSec does not block` watches Envoy's count of unchecked
+requests.

@@ -7,6 +7,7 @@ gateway:
 
 # Envoy reads the client IP from X-Forwarded-For only when the TCP peer is in this list. From any other peer it
 # uses the peer address, so a client that skips the proxy cannot forge its IP.
+# The CrowdSec bouncer needs the same ranges. Change trustedProxyCIDRs in 04_crowdsec_bouncer with this list.
 trustedProxyCIDRs: # Cloudflare edge ranges, from https://www.cloudflare.com/ips/
   - 173.245.48.0/20
   - 103.21.244.0/22

@@ -1,0 +1,35 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: crowdsec
+  namespace: {{ .Values.gatewayNamespace }}
+spec:
+  # A selector with no labels matches every Gateway in this namespace, so it also covers the Gateways that app
+  # charts add later. A SecurityPolicy on a route replaces this one, unless it sets mergeType: StrategicMerge.
+  targetSelectors:
+    - kind: Gateway
+  extAuth:
+    # A missing, broken or slow bouncer must never block a visitor.
+    failOpen: true
+    timeout: {{ .Values.authTimeout }}
+    grpc:
+      backendRefs:
+        - name: crowdsec-bouncer
+          namespace: {{ .Release.Namespace }}
+          port: 8080
+---
+# Lets the SecurityPolicy above name a Service in this namespace.
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: crowdsec-bouncer
+  namespace: {{ .Release.Namespace }}
+spec:
+  from:
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: {{ .Values.gatewayNamespace }}
+  to:
+    - group: ""
+      kind: Service
+      name: crowdsec-bouncer
