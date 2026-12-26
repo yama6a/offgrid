@@ -6,6 +6,3 @@ classes:
   - name: data-critical
     value: 900000000 # below platform-critical. Losing cert-manager or the CNI breaks more than any one database.
     description: "Workload data pods (databases, caches: evicted after the platform, before stateless apps)."
-  - name: preemptible
-    value: -100 # below workloads at 0, so the kubelet evicts these first and any pod at 0 preempts them
-    description: "Disposable pods such as CI runners: evicted and preempted before any app at 0."

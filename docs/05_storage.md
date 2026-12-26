@@ -4,7 +4,7 @@ Procedures are in [runbooks/05_storage.md](runbooks/05_storage.md).
 
 | Layer | Classes | Replicates at | Backs |
 |---|---|---|---|
-| [Longhorn](#longhorn) | `longhorn-r2-ephemeral`, `longhorn-r2-ephemeral-local`, `longhorn-r2-retained-with-backups`, `longhorn-r1-strict-local` | the volume | everything: Postgres, RabbitMQ, Redis, the monitoring stores, ntfy, CI runner scratch space |
+| [Longhorn](#longhorn) | `longhorn-r2-ephemeral`, `longhorn-r2-ephemeral-local`, `longhorn-r2-retained-with-backups` | the volume | everything: Postgres, RabbitMQ, Redis, the monitoring stores, ntfy |
 | [External NFS](#external-nfs) | none, static PVs | nothing, the server does | storage that already exists off-cluster: a NAS share, a media library |
 | [CloudNativePG](#cloudnativepg) | on Longhorn | Postgres streaming replication | every Postgres database |
 
@@ -49,14 +49,13 @@ Chart: `argo_apps/platform/charts/02_longhorn/`.
   matches all three. V1 is also lighter on low-power nodes.
 - **2 replicas per volume**: survives the loss of one node and leaves a spare node to rebuild on.
 
-### The StorageClasses
+### The three StorageClasses
 
 | Class | reclaimPolicy | dataLocality | S3 backup | Use for |
 |---|---|---|---|---|
 | `longhorn-r2-ephemeral` | Delete | disabled | none | the general-purpose tier |
 | `longhorn-r2-ephemeral-local` | Delete | best-effort | none | small volumes where write latency matters: RabbitMQ |
 | `longhorn-r2-retained-with-backups` | Retain | disabled | daily and weekly | data with no app-level backup (sqlite, config, uploaded images) |
-| `longhorn-r1-strict-local` | Delete | strict-local | none | scratch data that dies with its pod: a CI runner's work volume |
 
 S3 backups are in [10_backups.md](10_backups.md).
 
@@ -67,16 +66,6 @@ S3 backups are in [10_backups.md](10_backups.md).
 - The cost: Longhorn pulls a full local copy along on every reschedule.
 - So it suits a queue that its consumers keep near-empty. A database that grows would cross 1GbE in full on every
   failover.
-
-`longhorn-r1-strict-local` breaks the rule against node-local storage on purpose:
-
-- A CI runner's volume lives as long as its pod. Nothing on it needs to survive a node loss, so a second replica
-  buys nothing.
-- One replica on the pod's node keeps Docker layer writes off the 1GbE network.
-- `WaitForFirstConsumer` creates the volume after the scheduler picks the node, so strict-local can place the
-  replica there.
-- The cost: when the node has no Longhorn room for the volume, the pod stays Pending. See
-  [18_ci_runners.md](18_ci_runners.md).
 
 A daily trim job returns freed blocks, so thin volumes stay thin. It replaces the `discard` mount option, which would
 put reclaim inline in the write path of a consumer NVMe whose tail latency is already the weak point.

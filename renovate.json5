@@ -71,17 +71,6 @@
       groupName: "victoriametrics stack (major)",
     },
     {
-      description: "bump the ARC controller and the runner scale set in one PR (the CRDs ship with the controller)",
-      matchDepNames: ["gha-runner-scale-set-controller", "gha-runner-scale-set"],
-      groupName: "actions runner controller",
-    },
-    {
-      // Its tags are a counter, so every bump is a major. GitHub stops sending jobs to a runner about 30 days behind.
-      description: "arc-runner image: automerge every bump",
-      matchDepNames: ["ghcr.io/pontiki-ab/arc-runner"],
-      automerge: true,
-    },
-    {
       // postgresVersion is a key into pg-cluster's image map. A major PR fails CI until the map has the new
       // major, which is the intended gate before a pg_upgrade.
       description: "workload postgresVersion: major-only (patch/minor come from the pg-cluster image map)",

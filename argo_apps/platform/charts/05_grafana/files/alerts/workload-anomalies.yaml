@@ -195,7 +195,6 @@ groups:
               conditions:
                 - type: query
                   evaluator: {type: gt, params: [0]}
-      # Skips CI runner pods. runner-pending covers them with its own wait and hints.
       - uid: pod-pending
         title: Pod stuck Pending
         condition: C
@@ -217,47 +216,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown"}) unless on(namespace, pod) (kube_pod_owner{owner_kind="EphemeralRunner"} == 1)'
-          - refId: B
-            relativeTimeRange: {from: 600, to: 0}
-            datasourceUid: __expr__
-            model: {refId: B, type: reduce, expression: A, reducer: last, datasource: {type: __expr__, uid: __expr__}}
-          - refId: C
-            relativeTimeRange: {from: 600, to: 0}
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: B
-              datasource: {type: __expr__, uid: __expr__}
-              conditions:
-                - type: query
-                  evaluator: {type: gt, params: [0]}
-      # A runner pod waits for a node with room for its work volume. It often waits a few minutes when every runner
-      # node is full, so it gets a longer wait than pod-pending.
-      - uid: runner-pending
-        title: CI runner stuck Pending
-        condition: C
-        for: 30m
-        labels: {severity: warning}
-        annotations:
-          summary: 'Runner pod {{ $labels.namespace }}/{{ $labels.pod }} Pending for over 30m'
-          description: |
-            - a CI job waits for this pod
-            - events: kubectl -n {{ $labels.namespace }} describe pod {{ $labels.pod }}
-            - "didn't match pod topology spread constraints": every runner node holds 2 runners. Expected while a runner node is down
-            - FailedAttachVolume or a Pending PVC: Longhorn has no room for the work volume on that node. kubectl -n longhorn-system get nodes.longhorn.io
-            - runners: kubectl -n {{ $labels.namespace }} get ephemeralrunners
-        noDataState: OK
-        execErrState: KeepLast
-        data:
-          - refId: A
-            relativeTimeRange: {from: 600, to: 0}
-            datasourceUid: VictoriaMetrics
-            model:
-              refId: A
-              instant: true
-              expr: 'max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown"} == 1) and on(namespace, pod) (kube_pod_owner{owner_kind="EphemeralRunner"} == 1)'
+              expr: 'max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown"})'
           - refId: B
             relativeTimeRange: {from: 600, to: 0}
             datasourceUid: __expr__
@@ -274,8 +233,7 @@ groups:
                 - type: query
                   evaluator: {type: gt, params: [0]}
       # Skips Job pods, because a finished Job pod is never ready and would alert until ttlSecondsAfterFinished.
-      # job-failed covers broken Jobs. workload-outages.yaml covers a full outage. Skips Pending CI runner pods, which
-      # runner-pending covers. A running runner pod that is not ready still alerts.
+      # job-failed covers broken Jobs. workload-outages.yaml covers a full outage.
       - uid: pod-not-ready
         title: Pod not ready
         condition: C
@@ -297,7 +255,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'max by (namespace, pod) (kube_pod_status_ready{condition="false"} == 1) unless on(namespace, pod) (kube_pod_owner{owner_kind="Job"} == 1) unless on(namespace, pod) ((kube_pod_owner{owner_kind="EphemeralRunner"} == 1) and on(namespace, pod) (kube_pod_status_phase{phase="Pending"} == 1))'
+              expr: 'max by (namespace, pod) (kube_pod_status_ready{condition="false"} == 1) unless on(namespace, pod) (kube_pod_owner{owner_kind="Job"} == 1)'
           - refId: B
             relativeTimeRange: {from: 600, to: 0}
             datasourceUid: __expr__
