@@ -1,0 +1,131 @@
+# See docs/18_ci_runners.md. The runner pods reach the cache and the mirrors by their Service names in the
+# arc-runners namespace, so the chart must run in that namespace.
+
+enabled: false # 04_values.sh writes it: true when ARC_GITHUB_CONFIG_URL in .env is set. false renders no runner, cache or mirror
+
+gha-runner-scale-set:
+  githubConfigUrl: "" # 04_values.sh writes it from ARC_GITHUB_CONFIG_URL
+  githubConfigSecret: arc-github-app # an existing Secret with github_app_id, github_app_installation_id and github_app_private_key. See the runbook
+  runnerScaleSetName: offgrid-amd64  # the runs-on label
+  minRunners: 1                      # one idle runner, so a job starts without waiting for a pod
+  maxRunners: 6                      # 2 per node on 3 runner nodes
+  controllerServiceAccount:          # helm template cannot look the controller up, so it is named here
+    namespace: arc-systems
+    name: arc-controller
+  listenerTemplate:
+    spec:
+      containers:
+        - name: listener
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532         # the distroless nonroot user of the controller image, which the listener runs
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            seccompProfile: {type: RuntimeDefault}
+          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+  # containerMode stays unset, so the chart passes this pod spec through as written and injects no dind of its own.
+  template:
+    spec:
+      priorityClassName: preemptible
+      automountServiceAccountToken: false # jobs get no Kubernetes API token
+      nodeSelector:
+        kubernetes.io/arch: amd64    # no toleration, so a node with a NoSchedule taint gets none
+      securityContext:
+        fsGroup: 123                 # the docker group of the runner image, so the runner can write the volume
+      topologySpreadConstraints:
+        - topologyKey: kubernetes.io/hostname
+          maxSkew: 2
+          minDomains: 100            # more than any node count, so the global minimum counts as 0 and maxSkew caps each node at 2
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              actions.github.com/scale-set-name: offgrid-amd64
+      initContainers:
+        - name: init-work            # the volume starts empty. /tmp needs mode 1777 for job containers of other uids, and HOME must exist
+          image: "ghcr.io/pontiki-ab/arc-runner:1@sha256:e73940ff4895dc1f8c76acc30241b436796f84d7646d3dc91bc71c0c3ac7105b"
+          command: ["bash", "-c", "install -d -m 1777 /work/tmp && install -d -o 1001 -g 123 /work/work /work/work/_home"]
+          securityContext: {runAsUser: 0}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 64Mi}}
+        - name: init-dind-externals  # dind mounts the runner's externals, so a job container can run the node of an action
+          image: "ghcr.io/pontiki-ab/arc-runner:1@sha256:e73940ff4895dc1f8c76acc30241b436796f84d7646d3dc91bc71c0c3ac7105b"
+          command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
+          volumeMounts:
+            - {name: dind-externals, mountPath: /home/runner/tmpDir}
+          resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 256Mi}}
+        - name: dind
+          image: "docker:29.10.2-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c"
+          restartPolicy: Always      # a native sidecar: starts before the runner, stops after it
+          args:
+            - dockerd
+            - --host=unix:///var/run/docker.sock
+            - --group=$(DOCKER_GROUP_GID)
+            - --registry-mirror=http://registry-mirror.arc-runners.svc:5000 # Docker Hub only. dockerd falls back to Docker Hub when the mirror fails
+            - --insecure-registry=ghcr-mirror.arc-runners.svc:5000         # plain HTTP inside the cluster
+          env:
+            - {name: DOCKER_GROUP_GID, value: "123"}
+          securityContext: {privileged: true}
+          startupProbe:
+            exec: {command: [docker, info]}
+            failureThreshold: 24
+            periodSeconds: 5
+          resources: {requests: {cpu: 250m, memory: 1Gi}, limits: {memory: 4Gi}} # containers a job starts count here
+          volumeMounts:
+            - {name: work, mountPath: /home/runner/_work, subPath: work}
+            - {name: work, mountPath: /var/lib/docker, subPath: docker}
+            - {name: dind-sock, mountPath: /var/run}
+            - {name: dind-externals, mountPath: /home/runner/externals}
+            - {name: work, mountPath: /tmp, subPath: tmp}
+      containers:
+        - name: runner
+          image: "ghcr.io/pontiki-ab/arc-runner:1@sha256:e73940ff4895dc1f8c76acc30241b436796f84d7646d3dc91bc71c0c3ac7105b"
+          command: ["/home/runner/run.sh"]
+          env:
+            - {name: DOCKER_HOST, value: unix:///var/run/docker.sock}
+            - {name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS, value: "120"}
+            - {name: HOME, value: /home/runner/_work/_home}
+            # The cache server's Service. The runner image keeps this value, see docs/18_ci_runners.md. The trailing slash is required
+            - {name: ACTIONS_RESULTS_URL, value: "http://actions-cache.arc-runners.svc.cluster.local:3000/"}
+          resources: {requests: {cpu: 250m, memory: 1Gi}, limits: {memory: 4Gi}}
+          volumeMounts:
+            - {name: work, mountPath: /home/runner/_work, subPath: work}
+            - {name: dind-sock, mountPath: /var/run}
+            - {name: work, mountPath: /tmp, subPath: tmp}  # shared with dind, so `docker run -v /tmp:/tmp` sees the runner's /tmp, as on a hosted runner
+      volumes:
+        - name: work
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes: [ReadWriteOnce]
+                storageClassName: longhorn-r1-strict-local
+                resources: {requests: {storage: 40Gi}} # workspace, Docker images and /tmp of one job
+        - {name: dind-sock, emptyDir: {}}
+        - {name: dind-externals, emptyDir: {}}
+
+github-actions-cache-server:
+  fullnameOverride: actions-cache    # the Service name in ACTIONS_RESULTS_URL above
+  strategy: {type: Recreate}         # the RWO volume and the SQLite file must be released first
+  config:
+    cacheCleanupOlderThanDays: 14    # entries unused for this many days are deleted
+    cacheMaxSizeBytes: "20000000000" # 20 GB. A string, because the chart quotes it, and a number renders as 2e+10
+  serviceAccount: {automount: false}
+  podSecurityContext:
+    seccompProfile: {type: RuntimeDefault}
+  securityContext:
+    allowPrivilegeEscalation: false
+  persistentVolumeClaim:
+    storageClassName: longhorn-r2-ephemeral # a lost cache only makes the next jobs slower
+    storage: 25Gi                    # cacheMaxSizeBytes plus room for uploads in progress
+  resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 512Mi}}
+
+registryMirrors:                     # one pull-through registry per upstream, rendered by templates/registry-mirror.yaml
+  image: "registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586"
+  ttl: 168h                          # a cached image is deleted after this long without a pull
+  storage: {storageClassName: longhorn-r2-ephemeral, size: 30Gi} # per mirror. A lost cache only costs one download
+  resources: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 256Mi}}
+  upstreams:
+    - name: registry-mirror          # dind uses it through --registry-mirror
+      remoteURL: https://registry-1.docker.io
+    - name: ghcr-mirror              # a job pulls ghcr-mirror.arc-runners.svc:5000/<owner>/<image> to use it
+      remoteURL: https://ghcr.io

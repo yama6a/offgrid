@@ -61,6 +61,7 @@ is a thin wrapper chart that pins its upstream version in its own `Chart.yaml`.
 | Alerting          | ntfy                           | Self-hosted mobile push. No email.                                                                           |
 | Observability     | blackbox-exporter              | Probes every ingress host by its public name. It catches a broken edge before users send traffic.            |
 | Alerting          | gha-status-exporter            | Polls GitHub Actions. One push when a workflow fails on the default branch of a watched repo.                |
+| CI                | Actions Runner Controller      | Self-hosted GitHub Actions runners with Docker-in-Docker, an in-cluster cache and registry mirrors. Off until `.env` names a GitHub org or repo. |
 | Workloads         | sample-user-manager and 2 more | Demo app with Postgres, Redis, messaging, and open and SSO ingress. The template for real workloads.         |
 
 Five shared charts under `lib/helm/` are `file://` dependencies of other charts. All are `type: application`:
@@ -245,6 +246,7 @@ decision doc.
 | [15_replica_affinity](docs/15_replica_affinity.md) | Scheduling pods onto the node that already holds their Longhorn replica.        |
 | [16_edge_protection](docs/16_edge_protection.md)   | CrowdSec on the Envoy access log, in audit mode, and the crawler allowlist.     |
 | [17_kvm](docs/17_kvm.md)                           | KVM for pods: a device plugin, so a virtual machine needs no privileged pod.    |
+| [18_ci_runners](docs/18_ci_runners.md)             | Self-hosted GitHub Actions runners: ARC, the cache server, the mirrors and the cost of privileged pods. |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) holds the repository layout and the conventions for the whole repo.
 

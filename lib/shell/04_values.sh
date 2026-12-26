@@ -18,6 +18,7 @@ GRAFANA_VALUES="${PLATFORM_CHARTS}/05_grafana/values.yaml"
 NTFY_VALUES="${PLATFORM_CHARTS}/05_ntfy/values.yaml"
 BB_VALUES="${PLATFORM_CHARTS}/05_blackbox_exporter/values.yaml"
 GHS_VALUES="${PLATFORM_CHARTS}/05_gha_status_exporter/values.yaml"
+ARC_VALUES="${PLATFORM_CHARTS}/03_arc_runners/values.yaml"
 PI_VALUES="${PLATFORM_CHARTS}/06_platform_ingress/values.yaml"
 WL_VALUES="${WORKLOAD_CHARTS}/sample_user_manager/values.yaml"
 CILIUM_VALUES="${PLATFORM_CHARTS}/00_cilium/values.yaml"
@@ -42,7 +43,8 @@ BB_OPEN="ntfy.OPS:/v1/health sample-user-manager.APP:/users"    # probed as http
 EFFECTIVE_ZONES="" # set by resolve_cloudflare_zones
 BB_SSO=""          # set by build_probe_lists
 BB_OPEN_URLS=""
-CP_IPS="" # set by read_control_plane_ips
+CP_IPS=""           # set by read_control_plane_ips
+ARC_ENABLED="false" # set by write_arc_runners
 
 # ---- functions ----
 
@@ -55,7 +57,7 @@ check_prerequisites() {
   assert_api
   [ -f "${GW_CHART}/Chart.yaml" ] || die "no chart at ${GW_CHART}. Expected argo_apps/platform/charts/03_gateway."
   for f in "$GW_VALUES" "$LIB_VALUES" "$SSO_VALUES" "$EG_VALUES" "$VM_VALUES" "$GRAFANA_VALUES" "$NTFY_VALUES" \
-    "$BB_VALUES" "$GHS_VALUES" "$PI_VALUES" "$WL_VALUES" "$CILIUM_VALUES" "$MS_VALUES" "$LH_VALUES" "$CS_VALUES" "${REPO_URL_FILES[@]}"; do
+    "$BB_VALUES" "$GHS_VALUES" "$ARC_VALUES" "$PI_VALUES" "$WL_VALUES" "$CILIUM_VALUES" "$MS_VALUES" "$LH_VALUES" "$CS_VALUES" "${REPO_URL_FILES[@]}"; do
     [ -f "$f" ] || die "missing ${f}"
   done
   [ -n "${LE_EMAIL}" ] || die "LE_EMAIL is empty. Set it in .env."
@@ -198,6 +200,14 @@ write_gha_status_owners() {
   ys_set_list "$GHS_VALUES" "$quoted" gha-status-exporter owners
 }
 
+# Empty is valid. The runner chart then renders no runner, cache or mirror.
+write_arc_runners() {
+  [ -n "$ARC_GITHUB_CONFIG_URL" ] && ARC_ENABLED=true
+  say "writing ARC_GITHUB_CONFIG_URL to the arc-runners values (${ARC_GITHUB_CONFIG_URL:-none, runners off})"
+  ys_set "$ARC_VALUES" "$ARC_ENABLED" enabled
+  ys_set "$ARC_VALUES" "\"${ARC_GITHUB_CONFIG_URL}\"" gha-runner-scale-set githubConfigUrl
+}
+
 write_ingress_lb_ip() {
   say "writing INGRESS_LB_IP to the envoy-gateway values (${INGRESS_LB_IP})"
   ys_set "$EG_VALUES" "\"${INGRESS_LB_IP}\"" envoyProxy loadBalancerIP
@@ -229,6 +239,8 @@ verify_writes() {
   _eq "blackbox sso" "$BB_SSO" "$(yq -r '.probes.sso.targets | join(" ")' "$BB_VALUES")"
   _eq "blackbox open" "${BB_OPEN_URLS# }" "$(yq -r '.probes.open.targets | join(" ")' "$BB_VALUES")"
   _eq "gha-status-exporter owners" "$GHA_STATUS_OWNERS" "$(yq -r '."gha-status-exporter".owners | join(" ")' "$GHS_VALUES")"
+  _eq "arc-runners enabled" "$ARC_ENABLED" "$(yq -r '.enabled' "$ARC_VALUES")"
+  _eq "arc-runners githubConfigUrl" "$ARC_GITHUB_CONFIG_URL" "$(yq -r '."gha-runner-scale-set".githubConfigUrl' "$ARC_VALUES")"
   _eq "envoy loadBalancerIP" "$INGRESS_LB_IP" "$(yq -r '.envoyProxy.loadBalancerIP' "$EG_VALUES")"
   _eq "crowdsec ownPublicIP" "$PUBLIC_EGRESS_IP" "$(yq -r '.neverBan.ownPublicIP' "$CS_VALUES")"
   for k in kubeControllerManager kubeScheduler kubeEtcd; do
@@ -289,6 +301,7 @@ read_control_plane_ips
 write_ingress_lb_ip
 write_public_egress_ip
 write_gha_status_owners
+write_arc_runners
 verify_writes
 
 summary
