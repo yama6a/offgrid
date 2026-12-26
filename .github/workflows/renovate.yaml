@@ -26,6 +26,8 @@ jobs:
     with:
       log-level: ${{ inputs.logLevel || 'info' }}
       dry-run: ${{ inputs.dryRun || false }}
+      runner: ${{ vars.RENOVATE_RUNNER }} # org or repo variable. Unset runs on GitHub's runners
+      image-mirror: ${{ vars.RENOVATE_IMAGE_MIRROR }} # org or repo variable. Unset pulls from ghcr.io
       allowed-commands: '["^find \\. -name Chart\\.lock -exec sed -i "]'
     secrets:
       RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
