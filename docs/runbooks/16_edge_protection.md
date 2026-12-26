@@ -2,7 +2,7 @@
 
 Why CrowdSec runs this way: [../16_edge_protection.md](../16_edge_protection.md).
 
-The Grafana dashboard `CrowdSec` (uid `crowdsec`) shows the would-be bans per scenario and per IP, the parser
+The Grafana dashboard `CrowdSec` (uid `crowdsec`) shows the bans per scenario and per IP, the parser
 health and the allowlist refreshes. Click an IP in its table to list that IP's Envoy requests, or to open them in
 Explore. The steps below read the same data at the source.
 
@@ -48,13 +48,13 @@ and the kernel kills both. For a long range, query VictoriaLogs for `crowdsec_al
    Expected: a `kubernetes:envoy-gateway-system/<pod>/envoy` row with lines read and parsed. A few unparsed
    lines are normal. They are Envoy lines with an empty host, such as HTTP codec errors.
 
-2. Check that simulation is on.
+2. Check that simulation is off.
 
    ```bash
    $AGENT cscli simulation status
    ```
 
-   Expected: `global simulation: enabled`.
+   Expected: `global simulation: disabled`.
 
 3. List the alerts of the last 24 hours.
 
@@ -62,7 +62,7 @@ and the kernel kills both. For a long range, query VictoriaLogs for `crowdsec_al
    $LAPI cscli alerts list --since 24h
    ```
 
-   Expected: every decision shows `(simul)ban`. No alert names a private IP, the own public IP or a crawler IP.
+   Expected: decisions show `ban`. `(simul)ban` means that simulation is on. No alert names a private IP, the own public IP or a crawler IP.
 
 4. Read one alert with its events.
 
@@ -70,13 +70,13 @@ and the kernel kills both. For a long range, query VictoriaLogs for `crowdsec_al
    $LAPI cscli alerts inspect <id> -d
    ```
 
-5. List the decisions LAPI would hand to a bouncer.
+5. List the bans in effect.
 
    ```bash
    $LAPI cscli decisions list
    ```
 
-   Expected during the audit: `No active decisions`.
+   Expected: one row per banned IP, or `No active decisions` when nobody is banned.
 
 6. Check that the bouncer reads from LAPI.
 

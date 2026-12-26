@@ -37,7 +37,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "Would-be bans",
+      "title": "Bans",
       "id": 1,
       "collapsed": false,
       "gridPos": {
@@ -50,13 +50,13 @@
     },
     {
       "type": "stat",
-      "title": "Would-be bans",
+      "title": "Bans",
       "id": 2,
       "datasource": {
         "type": "victoriametrics-logs-datasource",
         "uid": "VictoriaLogs"
       },
-      "description": "Alerts that carry a ban decision. LAPI writes one JSON line per such alert to its log, after every whitelist and the crawler allowlist. During the audit each one is a simulated ban.",
+      "description": "Alerts that carry a ban decision. LAPI writes one JSON line per such alert to its log, after every whitelist and the crawler allowlist.",
       "gridPos": {
         "h": 4,
         "w": 8,
@@ -102,13 +102,13 @@
     },
     {
       "type": "stat",
-      "title": "IPs that would be banned",
+      "title": "Banned IPs",
       "id": 3,
       "datasource": {
         "type": "victoriametrics-logs-datasource",
         "uid": "VictoriaLogs"
       },
-      "description": "Distinct source IPs with at least one would-be ban in the time range.",
+      "description": "Distinct source IPs with at least one ban in the time range.",
       "gridPos": {
         "h": 4,
         "w": 8,
@@ -206,13 +206,13 @@
     },
     {
       "type": "timeseries",
-      "title": "Would-be bans per scenario",
+      "title": "Bans per scenario",
       "id": 5,
       "datasource": {
         "type": "victoriametrics-logs-datasource",
         "uid": "VictoriaLogs"
       },
-      "description": "One bar per would-be ban, stacked by scenario.",
+      "description": "One bar per ban, stacked by scenario.",
       "gridPos": {
         "h": 9,
         "w": 24,
@@ -307,13 +307,13 @@
         }
       ],
       "type": "table",
-      "title": "Would be banned right now",
+      "title": "Banned in the last 4h",
       "id": 6,
       "datasource": {
         "type": "victoriametrics-logs-datasource",
         "uid": "VictoriaLogs"
       },
-      "description": "IPs whose last would-be ban is under 4h old, the ban duration in profiles.yaml of 03_crowdsec. The panel always covers the last 4h, whatever the dashboard range. During the audit nothing is blocked. After blocking starts, `cscli decisions list` holds the real bans.",
+      "description": "IPs whose last ban is under 4h old, the ban duration in profiles.yaml of 03_crowdsec. The panel always covers the last 4h, whatever the dashboard range. An IP unbanned by hand stays listed. `cscli decisions list` holds the bans in effect.",
       "gridPos": {
         "h": 8,
         "w": 24,
@@ -423,13 +423,13 @@
         }
       ],
       "type": "table",
-      "title": "IPs that would be banned",
+      "title": "Banned IPs",
       "id": 7,
       "datasource": {
         "type": "victoriametrics-logs-datasource",
         "uid": "VictoriaLogs"
       },
-      "description": "Top 100 source IPs by would-be bans. Country and AS come from CrowdSec's offline GeoIP database. Click an IP to list its requests below, or to open them in Explore.",
+      "description": "Top 100 source IPs by bans. Country and AS come from CrowdSec's offline GeoIP database. Click an IP to list its requests below, or to open them in Explore.",
       "gridPos": {
         "h": 10,
         "w": 24,

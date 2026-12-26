@@ -20,12 +20,12 @@ crowdsec:
     tag: v1.8.3
 
   config:
-    # Audit mode: every decision is stored as simulated, and LAPI never hands a simulated decision to a bouncer.
+    # true stores every new ban as simulated. LAPI never hands a simulated ban to the bouncer, so nothing new blocks.
     simulation.yaml: |
-      simulation: true
+      simulation: false
       exclusions: []
-    # auto_registration lets the agent register with the chart's token from the pod ranges. The community
-    # blocklist would add real decisions, which simulation does not cover, so both pulls stay off.
+    # auto_registration lets the agent register with the chart's token from the pod ranges. Both
+    # blocklist pulls stay off, because they need signal sharing. See docs/16_edge_protection.md.
     config.yaml.local: |
       api:
         server:

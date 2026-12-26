@@ -1,4 +1,4 @@
-# Audit mode: LAPI stores every decision as simulated, and no bouncer reads them. See docs/16_edge_protection.md.
+# Finds abusive IPs and stores the bans. The crowdsec-bouncer app enforces them. See docs/16_edge_protection.md.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

@@ -1,8 +1,7 @@
 # Edge protection
 
 CrowdSec reads the Envoy access log and finds scanners and abusive IPs. The bouncer answers Envoy for every
-request: 403 for a banned IP, pass for the rest. CrowdSec runs in audit mode. It records each ban it would make as
-simulated, and the bouncer never gets those, so nothing blocks.
+request: 403 for a banned IP, pass for the rest. A ban lasts 4 hours.
 
 How to read alerts, unban an IP, pause the blocking and check the allowlist: [runbooks/16_edge_protection.md](runbooks/16_edge_protection.md).
 
@@ -24,12 +23,9 @@ How to read alerts, unban an IP, pause the blocking and check the allowlist: [ru
   [04_ingress.md](04_ingress.md#client-ip).
 - **Global scope.** Detection and bans cover every host the same way. A host that trips a scenario on purpose
   gets a global whitelist entry, not a per-host setting.
-- **Simulation and no blocklist pull during the audit.** `simulation: true` stores every decision as simulated,
-  and LAPI never hands a simulated decision to a bouncer. Community blocklist decisions are never simulated, so
-  both pulls stay off until blocking starts.
-- **No signal sharing.** `online_client.sharing: false` keeps every visitor IP in the cluster, so the privacy
-  pages of the sites do not name CrowdSec. The community blocklist needs sharing. Turning it on means naming
-  CrowdSec SAS on every site's privacy page first.
+- **No community blocklist and no signal sharing.** Only our own scenarios ban. `online_client.sharing: false` keeps
+  every visitor IP in the cluster, so the privacy pages of the sites do not name CrowdSec. The community blocklist
+  needs sharing, so both pulls stay off.
 - **SQLite on `longhorn-r2-retained-with-backups`.** One LAPI replica writes the database, and the volume backups
   are its only copy. Both PVCs carry `Prune=false,Delete=false`.
 - **The LAPI secrets are sealed, not chart-generated.** The chart generates them with Helm `lookup`, which Argo CD
