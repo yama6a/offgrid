@@ -29,8 +29,9 @@ victoria-metrics-k8s-stack:
           requests:
             storage: 50Gi
       resources:
-        # The measured working set is about 844Mi.
-        requests: {cpu: 50m, memory: 896Mi}
+        # The working set peaked at 1280Mi in the week to 2026-12-25, with a p95 of 1106Mi. Request the peak, because
+        # every alert rule reads this one store, and an eviction stops them all until it restarts.
+        requests: {cpu: 50m, memory: 1280Mi}
         # Sized for the daily vm-backup export of all series, not steady state. A lower limit OOMs during the
         # export. No CPU limit, so merges and queries are never throttled.
         limits: {memory: 2Gi}

@@ -101,7 +101,7 @@ grafana:
 
   resources:
     requests:
-      cpu: 207m
+      cpu: 40m
       memory: 370Mi
     limits:
       memory: 567Mi

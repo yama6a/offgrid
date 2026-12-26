@@ -31,7 +31,7 @@ argo-cd:
     # Upstream sets no maxmemory, so redis grows until the OOM kill. The cap makes it evict old entries instead.
     extraArgs: [--maxmemory, 200mb, --maxmemory-policy, allkeys-lru]
     resources:
-      requests: {cpu: 100m, memory: 64Mi} # upstream sets none, and the kubelet evicts such a pod first
+      requests: {cpu: 10m, memory: 128Mi} # upstream sets none, and the kubelet evicts such a pod first
       limits: {memory: 256Mi} # above maxmemory, which counts only data and not the process overhead
     exporter:
       enabled: true
@@ -84,7 +84,7 @@ argo-cd:
       serviceMonitor:
         enabled: true
     resources:
-      requests: {cpu: 200m, memory: 646Mi}
+      requests: {cpu: 40m, memory: 646Mi}
       # Far above the 1963Mi that KRR suggests. This component reconciles everything else, so an OOM here
       # leaves nothing that can fix the cluster.
       limits: {memory: 3Gi}
@@ -98,7 +98,7 @@ argo-cd:
       enabled: true
       minAvailable: 1
     resources:
-      requests: {cpu: 150m, memory: 125Mi}
+      requests: {cpu: 15m, memory: 125Mi}
       # Headroom on top of the parallelism limit, not in place of it. Parallel renders of the charts with large
       # CRDs cause the spikes.
       limits: {memory: 735Mi}
