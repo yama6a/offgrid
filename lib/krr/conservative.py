@@ -2,10 +2,10 @@
 #
 #   memory request = max(average working set, 16Mi)   the scheduler packs on typical use, not peak
 #   memory limit   = max(peak * 1.5, 32Mi)            the safety ceiling per pod
-#   CPU            as in `simple`, because CPU is compressible
+#   CPU request    = highest average use of a pod still running   no CPU limit anywhere, so bursts take idle cores
 #
 # The single KRR --mem-min flag cannot express two floors, so they live here and krr.sh passes --mem-min 0.
-# It copies upstream simple.py, so the CPU path and the data and HPA guards behave the same. Check it again on
+# It copies upstream simple.py, so the data and HPA guards behave the same. Check it again on
 # every KRR image bump.
 
 import textwrap
@@ -28,7 +28,6 @@ from robusta_krr.core.integrations.prometheus.metrics import (
     MaxMemoryLoader,
     MaxOOMKilledMemoryLoader,
     MemoryAmountLoader,
-    PercentileCPULoader,
     PrometheusMetric,
 )
 
@@ -54,8 +53,33 @@ class AvgMemoryLoader(PrometheusMetric):
         """
 
 
+class AvgCPULoader(PrometheusMetric):
+    """Average CPU use per pod over the window. Upstream PercentileCPULoader with avg_over_time for the quantile."""
+
+    def get_query(self, object: K8sObjectData, duration: str, step: str) -> str:
+        # A pod that a rollout or restart replaced carries the startup burst, so only running pods count.
+        # A Job or CronJob has no running pod between runs, so it falls back to every pod.
+        pods = [pod for pod in object.pods if not pod.deleted] or object.pods
+        pods_selector = "|".join(pod.name for pod in pods)
+        cluster_label = self.get_prometheus_cluster_label()
+        return f"""
+            avg_over_time(
+                max(
+                    rate(
+                        container_cpu_usage_seconds_total{{
+                            namespace="{object.namespace}",
+                            pod=~"{pods_selector}",
+                            container="{object.container}"
+                            {cluster_label}
+                        }}[{step}]
+                    )
+                ) by (container, pod, job)
+                [{duration}:{step}]
+            )
+        """
+
+
 class ConservativeStrategySettings(StrategySettings):
-    cpu_percentile: float = pd.Field(95, gt=0, le=100, description="The percentile to use for the CPU request.")
     memory_limit_buffer_percentage: float = pd.Field(
         50, gt=0, description="Percent buffer added to PEAK memory usage for the memory LIMIT."
     )
@@ -116,7 +140,7 @@ class ConservativeStrategy(BaseStrategy[ConservativeStrategySettings]):
     @property
     def metrics(self) -> list[type[PrometheusMetric]]:
         metrics = [
-            PercentileCPULoader(self.settings.cpu_percentile),
+            AvgCPULoader,
             MaxMemoryLoader,
             AvgMemoryLoader,
             CPUAmountLoader,
@@ -130,12 +154,12 @@ class ConservativeStrategy(BaseStrategy[ConservativeStrategySettings]):
     def description(self):
         s = textwrap.dedent(f"""\
             RAM-constrained strategy: memory request = average, limit = peak + buffer (split, unlike `simple`).
-            CPU request: {self.settings.cpu_percentile}% percentile, limit: unset
+            CPU request: highest average of a running pod, limit: unset
             Memory request: max(average, {self.settings.memory_request_min}Mi); limit: max(peak + {self.settings.memory_limit_buffer_percentage}%, {self.settings.memory_limit_min}Mi){" + OOMKill floor" if self.settings.use_oomkill_data else ""}
             History: {self.settings.history_duration} hours
             Step: {self.settings.timeframe_duration} minutes
 
-            Customize e.g. `krr conservative --cpu_percentile=90 --memory_limit_buffer_percentage=25 --history_duration=336`
+            Customize e.g. `krr conservative --memory_limit_buffer_percentage=25 --history_duration=336`
             """)
         if not self.settings.allow_hpa:
             s += "\n" + textwrap.dedent("""\
@@ -148,7 +172,7 @@ class ConservativeStrategy(BaseStrategy[ConservativeStrategySettings]):
     def __calculate_cpu_proposal(
         self, history_data: MetricsPodData, object_data: K8sObjectData
     ) -> ResourceRecommendation:
-        data = history_data["PercentileCPULoader"]
+        data = history_data["AvgCPULoader"]
         if len(data) == 0:
             return ResourceRecommendation.undefined(info="No data")
 

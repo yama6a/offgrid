@@ -247,3 +247,9 @@ to the peak. The scheduler reserves the full request, so on 8GB nodes that books
 `conservative` sets the request to average use and the limit to 1.5 times the peak. The cost: several pods peaking
 together can exhaust node RAM and trigger an OOMKill under each pod's own limit. Keep eviction headroom and watch
 for OOMKills.
+
+The CPU request is the highest average use of any running pod, not the p95 of `simple`. No workload has a CPU
+limit, so a pod bursts into idle cores, and the request only sets placement and the share under contention. The
+averages on a node then add up to its real use. Replaced pods do not count, because a rollout or restart carries a
+startup burst, such as Cilium compiling its eBPF programs. A Job or CronJob has no running pod between runs, so it
+counts every pod.
