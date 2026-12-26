@@ -52,3 +52,20 @@ parameters:
   fsType: "ext4"
   dataLocality: "disabled"
   recurringJobSelector: '[{"name":"backup","isGroup":true},{"name":"trim","isGroup":true}]'
+
+# For scratch data that dies with its pod, such as a CI runner's work volume. The one replica sits on the pod's
+# node. WaitForFirstConsumer provisions only after the pod has a node.
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-r1-strict-local
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  fsType: "ext4"
+  dataLocality: "strict-local" # the replica must sit on the node that attaches the volume. Longhorn requires 1 replica for it

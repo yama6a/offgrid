@@ -77,7 +77,7 @@ default of 10:
 
 | Exception | Why |
 |---|---|
-| cilium, envoy-gateway, victoria-metrics-operator, cloudnative-pg, longhorn, redis-operator, victoria-logs-collector | the chart has no `revisionHistoryLimit` value |
+| cilium, envoy-gateway, victoria-metrics-operator, cloudnative-pg, longhorn, redis-operator, victoria-logs-collector, gha-runner-scale-set-controller, github-actions-cache-server | the chart has no `revisionHistoryLimit` value |
 | sealed-secrets | the template guards the knob with `{{- if }}`, and `0` is falsy in Helm |
 | the `03_barman_cloud_plugin` Deployment | a vendored upstream manifest. A hand edit is lost on the next re-vendor |
 

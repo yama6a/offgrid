@@ -26,7 +26,8 @@ ERR_FILE="/tmp/.ma_err" # stderr of docker manifest inspect, to tell a failed re
 # A skipped image without that pin still crashloops, only later, at deploy. An entry is a glob that matches the
 # start of the image reference.
 SKIP_IMAGES=(
-  "intel/intel-gpu-plugin" # upstream is amd64-only. The chart sets nodeAffinity on extensions.talos.dev/i915.
+  "intel/intel-gpu-plugin"        # upstream is amd64-only. The chart sets nodeAffinity on extensions.talos.dev/i915.
+  "ghcr.io/pontiki-ab/arc-runner" # amd64-only on purpose. The arc-runners chart pins its runner pods to amd64.
 )
 
 # ---- state ----

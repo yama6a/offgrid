@@ -1,0 +1,101 @@
+{{- if .Values.enabled }}
+# CI jobs reach any internet host. The policy keeps them away from everything in the cluster except the cache and
+# the mirrors. Containers that dind starts share the pod address, so it covers them too.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: arc-runner
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: runner
+  # An empty rule turns on enforcement and allows nothing. A policy without an `ingress` section does not
+  # enforce ingress at all.
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - { port: "53", protocol: UDP }
+            - { port: "53", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: github-actions-cache-server
+      toPorts:
+        - ports:
+            - { port: "3000", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: registry-mirror
+      toPorts:
+        - ports:
+            - { port: "5000", protocol: TCP }
+    - toEntities: [world]
+---
+# The cache server checks each job token against GitHub's signing keys and passes calls it does not serve on to
+# GitHub.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: actions-cache
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: github-actions-cache-server
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: runner
+      toPorts:
+        - ports:
+            - { port: "3000", protocol: TCP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - { port: "53", protocol: UDP }
+            - { port: "53", protocol: TCP }
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - { port: "443", protocol: TCP }
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: registry-mirror
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: registry-mirror
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: runner
+      toPorts:
+        - ports:
+            - { port: "5000", protocol: TCP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - { port: "53", protocol: UDP }
+            - { port: "53", protocol: TCP }
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - { port: "443", protocol: TCP }
+{{- end }}

@@ -46,6 +46,7 @@ source "$ENV_FILE"
 : "${S3_BACKUP_TRANSITION_DAYS:=30}"
 : "${S3_BACKUP_RETENTION_DAYS:=180}"
 : "${CNPG_BACKUP_RPO:=15min}"
+: "${ARC_GITHUB_CONFIG_URL:=}"
 
 SS_CONTROLLER_NS="sealed-secrets" # must match the 02_sealed_secrets namespace
 SS_CONTROLLER_NAME="sealed-secrets"

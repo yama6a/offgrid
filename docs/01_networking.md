@@ -63,13 +63,14 @@ CNP over vanilla `NetworkPolicy` gives two things:
 - Policy verdicts in Hubble, so a missing rule is visible.
 
 Each chart holds its full policy in its own `templates/networkpolicy.yaml`. No shared library sits in between, so
-the file you open is the policy Cilium applies. Platform policies fall in three groups:
+the file you open is the policy Cilium applies. Platform policies fall in four groups:
 
 | Group | Scope | Components |
 |---|---|---|
 | Secret holders | the whole namespace (`endpointSelector: {}`) | `sealed-secrets`, `cert-manager`, `argocd` |
 | Data stores and services | pod-scoped, because the namespace also holds an unrestricted scraper | `vmsingle`, `vlsingle`, `grafana`, `ntfy`, the RabbitMQ broker, the `redis-backup` and `vm-backup` CronJobs |
-| Operators and the backup plugin | pod-scoped | `cnpg-operator`, `redis-operator`, both RabbitMQ operators, the `barman-cloud` plugin |
+| Operators and the backup plugin | pod-scoped | `cnpg-operator`, `redis-operator`, both RabbitMQ operators, the `barman-cloud` plugin, the ARC controller and listener |
+| CI runners | pod-scoped | the runner pods, the Actions cache server, both registry mirrors. See [18_ci_runners.md](18_ci_runners.md#network-policy) |
 
 - External egress uses `toEntities: [world]` on one port, not `toFQDNs`, so no policy depends on Cilium's DNS
   proxy.
