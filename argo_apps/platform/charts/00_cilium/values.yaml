@@ -9,7 +9,7 @@ cilium:
   priorityClassName: system-node-critical
   # No datapath container has a memory limit, because an OOM kill cuts the node's networking.
   resources:
-    requests: {cpu: 230m, memory: 290Mi}
+    requests: {cpu: 185m, memory: 290Mi}
   ipam:
     mode: kubernetes
   kubeProxyReplacement: true

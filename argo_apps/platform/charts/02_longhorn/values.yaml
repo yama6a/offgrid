@@ -33,7 +33,7 @@ longhorn:
       {"csi-attacher":{"requests":{"cpu":"10m","memory":"39Mi"}},
       "csi-provisioner":{"requests":{"cpu":"10m","memory":"47Mi"}},
       "csi-resizer":{"requests":{"cpu":"10m","memory":"31Mi"}},
-      "longhorn-csi-plugin":{"requests":{"cpu":"33m","memory":"32Mi"}},
+      "longhorn-csi-plugin":{"requests":{"cpu":"10m","memory":"32Mi"}},
       "node-driver-registrar":{"requests":{"cpu":"10m","memory":"16Mi"}},
       "longhorn-liveness-probe":{"requests":{"cpu":"10m","memory":"20Mi"}}}
   # 10d_longhorn_backup.sh fills these. Empty turns backups off. The RecurringJob retain counts are the only

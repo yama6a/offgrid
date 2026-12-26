@@ -16,7 +16,7 @@ victoria-metrics-operator:
     enabled: false
 
   resources:
-    requests: {cpu: 73m, memory: 103Mi}
+    requests: {cpu: 10m, memory: 103Mi}
     limits: {memory: 176Mi}
 
   # Go ignores the cgroup limit, so a conversion spike can OOM-kill the operator. Keep this below the limit.

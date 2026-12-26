@@ -57,7 +57,7 @@ image: rabbitmq:4.4.2-management-alpine
 # vm_memory_calculation_strategy to allocated. It reads the 75Mi and never blocks, while the kernel kills on RSS.
 resources:
   requests:
-    cpu: 200m
+    cpu: 15m
     memory: 480Mi
   limits:
     memory: 480Mi # must be in Mi, because the memory override parses it. See additionalConfig for the 0.85 block point.
