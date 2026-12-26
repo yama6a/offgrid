@@ -213,13 +213,6 @@ vmagent scrape every owner's pod.
   one Secret, with one key per owner. Run both after you add or remove an owner, then commit and push.
 - An empty `GHA_STATUS_TOKENS_SECRET` deploys nothing.
 
-### CI runner pods
-
-- `pod-pending` skips CI runner pods, and `pod-not-ready` skips them while they are Pending. A runner pod often
-  waits a few minutes for a node.
-- `runner-pending` fires for a runner pod Pending over 30 minutes. See
-  [18_ci_runners.md](18_ci_runners.md#alerts).
-
 ### Watching the alert path
 
 The chain is Grafana to ntfy to phone. If it breaks, the part that would tell you is the part that broke. Three

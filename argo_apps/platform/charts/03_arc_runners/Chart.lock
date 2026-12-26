@@ -1,9 +1,0 @@
-dependencies:
-- name: gha-runner-scale-set
-  repository: oci://ghcr.io/actions/actions-runner-controller-charts
-  version: 0.15.1
-- name: github-actions-cache-server
-  repository: oci://ghcr.io/falcondev-oss/charts
-  version: 2.1.0
-digest: sha256:4da91057ee2098a2901f502af818833f0e1d4fc78e6b90a718db6c6896c1d3ad
-generated: "1970-01-01T00:00:00Z"
